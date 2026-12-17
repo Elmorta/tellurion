@@ -1,0 +1,9 @@
+{
+  "productName": "Tellurion",
+  "identifier": "ar.tellurion.launcher",
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCQUU0RjBERENEMjM4QUQKUldTdE9OTGNEVSt1YXhkTENSWWozeDZJQlExSGZienJhMlhQK3g1SkZhZkhlUENhRjJ4bDhtK3UK"
+    }
+  }
+}

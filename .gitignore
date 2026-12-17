@@ -1,0 +1,13 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+*-setup.exe
+*.deb
+linux-dist/
+
+# registros locales
+motor/instalar-registro.txt
+*.bak
+herramientas/firma.local.sh
+herramientas/firma-tellurion.local.sh
+*.key

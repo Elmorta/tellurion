@@ -1,0 +1,24 @@
+{
+  "bundle": {
+    "targets": [
+      "deb"
+    ],
+    "createUpdaterArtifacts": false,
+    "resources": {
+      "../motor/*.ps1": "motor/",
+      "../pwsh/": "pwsh/"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "xdotool",
+          "zenity",
+          "xclip",
+          "xdg-utils"
+        ]
+      }
+    },
+    "category": "Game",
+    "shortDescription": "Treehouse: launcher de Minecraft"
+  }
+}

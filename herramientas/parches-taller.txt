@@ -1,0 +1,362 @@
+<<<<
+  Magia:['blue',['rhombus','magenta'],['circle','light_blue']],Social:['gray',['creeper','lime']]};
+====
+  Magia:['blue',['rhombus','magenta'],['circle','light_blue']],Social:['gray',['creeper','lime']],
+  Construir:['cyan',['bricks','light_gray'],['border','gray']],Aventura:['red',['cross','yellow'],['border','black']],Bichos:['lime',['creeper','green'],['curly_border','green']],Librería:['white',['stripe_center','gray'],['border','gray']]};
+>>>>
+<<<<
+const OWN={'Con Fran':['red',['skull','white'],['border','black']],'Para la próxima':['white',['half_horizontal','light_gray'],['triangles_top','gray']]};
+====
+const OWN={};
+>>>>
+<<<<
+let BKEYS=['Con Fran','Magia','Mundo'];
+====
+let BKEYS=['Tecnología','Magia','Mundo'];
+>>>>
+<<<<
+if(BAN[k]||OWN[k])(BAN[k]?BAN:OWN)[k]=d
+====
+if(BAN[k])BAN[k]=d;else if(!['Con Fran','Para la próxima','Pack de magia'].includes(k))OWN[k]=d
+>>>>
+<<<<
+const MC_LAST=MCV.Vanilla[0],MC_MODS='1.21.1';
+====
+let MC_LAST=MCV.Vanilla[0],MC_MODS='1.21.1';
+>>>>
+<<<<
+const okFor=(id,ver)=>{
+====
+let okFor=(id,ver)=>{
+>>>>
+<<<<
+['friends','Que ande en la de mis amigos',`Manda la más débil del grupo: ${w.who}, ${w.gpu} y ${w.ram} GB.`]
+====
+['friends','Que ande en la de mis amigos',`No veo las compus de tus amigos: calculo para ${w.who} (${w.gpu}, ${w.ram} GB).`]
+>>>>
+<<<<
+loro:[0],copia:0,
+====
+loro:loroIn.length?[0]:[],copia:0,
+>>>>
+<<<<
+      el.querySelector('#start').onclick=async()=>{keep();
+====
+      el.querySelector('#start').onclick=async()=>{keep();const sb=el.querySelector('#start');
+        if(ldr(f.ver)!=='Vanilla'&&!TALLER.ver[f.ver]){sb.disabled=true;sb.textContent='Mirando Modrinth…'}
+        if(ldr(f.ver)!=='Vanilla')await catalogo(f.ver).catch(()=>toast('Modrinth no contesta: arranco igual, con lo que ya tengo.'));
+        if(!el.isConnected)return;
+>>>>
+<<<<
+        else if(f.src==='copia'){const o=mesa.drafts[f.copia];
+====
+        else if(f.src==='copia'){const o=mesa.drafts[f.copia];if(!o){toast('Todavía no tenés otro pack para copiar.');return}
+>>>>
+<<<<
+        else if(f.src==='loro'){pre=f.loro.flatMap(i=>loroIn[i].items
+====
+        else if(f.src==='loro'){pre=f.loro.filter(i=>loroIn[i]).flatMap(i=>loroIn[i].items
+>>>>
+<<<<
+  const AUTOBASE=[['sodium','Más FPS, en cualquier compu.'],['ferrite','Usa menos RAM.'],
+====
+  const AUTOBASE=[['sodium','Más FPS, en cualquier compu.'],['ferrite-core','Usa menos RAM.'],
+>>>>
+<<<<
+['xaero','Minimapa, para no perderte.']
+====
+['xaeros-minimap','Minimapa, para no perderte.']
+>>>>
+<<<<
+.sort((a,b)=>apiOf(b).dl-apiOf(a).dl)
+====
+.filter(id=>ALL[id].cargado).sort((a,b)=>(ALL[b].dlRaw||0)-(ALL[a].dlRaw||0))
+>>>>
+<<<<
+<span><b>${fmtDl(apiOf(id).dl)}</b> descargas</span>
+====
+<span><b>${fmtDl(m.dl||0)}</b> descargas</span>
+>>>>
+<<<<
+  const saveWall=(id,src,t)=>{if(onWall(id))return false;const m=ALL[id];
+    Object.assign(m,{note:m.note||m.d||DESC[id]||'',src:src||'Modrinth',when:'hoy',groups:m.groups||[],vids:m.vids||(t&&src!=='Idea'?[[src,t]]:[])});
+    MODS.push(m);wall.mods.push(m);addFrame3D(m,MODS.length-1,true);return true};
+====
+  const saveWall=(id,src)=>colgarDesdeMesa(id,src);
+>>>>
+<<<<
+    const setVer=v=>{if(D.ver===v)return;D.ver=v;mesa.vf=null;render();
+====
+    const setVer=v=>{if(D.ver===v)return;D.ver=v;mesa.vf=null;render();catalogo(v).then(avisarDatos,()=>{});
+>>>>
+<<<<
+      D.ver=v;mesa.vf=null;render();const ok=D.mods.filter(id=>okFor(id,v)).length;
+====
+      D.ver=v;mesa.vf=null;render();catalogo(v).then(avisarDatos,()=>{});const ok=D.mods.filter(id=>okFor(id,v)).length;
+>>>>
+<<<<
+    if(qs)qs.oninput=()=>{const v=qs.value.trim().toLowerCase();if(!v){qr.innerHTML='';return}
+      const pool=Object.values(ALL).filter(m=>m.n.toLowerCase().includes(v));const res=(pool.length?pool:[EXTRA.comforts,EXTRA.corail,EXTRA.chipped,EXTRA.clumps]).slice(0,5);
+      qr.innerHTML=`<div class="qres">${res.map(m=>`<button data-add="${m.id}">${ic(m.id)}${esc(m.n)}<small>${D.mods.includes(m.id)?'ya está':!okFor(m.id,D.ver)?'no hay para '+D.ver:'Modrinth · '+fmtDl(apiOf(m.id).dl)}</small></button>`).join('')}</div>`;
+      paint(qr);qr.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{qs.value='';qr.innerHTML='';addMod(b.dataset.add,b.querySelector('canvas'))})};
+====
+    if(qs)qs.oninput=async()=>{const v=qs.value.trim().toLowerCase();if(!v){qr.innerHTML='';return}
+      const pool=Object.values(ALL).filter(m=>m.cargado&&m.n.toLowerCase().includes(v)).sort((a,b)=>(b.dlRaw||0)-(a.dlRaw||0)).slice(0,3);
+      if(!qr.querySelector('.qres'))qr.innerHTML='<div class="qres"><small class="qwait">Buscando en Modrinth…</small></div>';
+      const web=await buscarModrinth(v);if(qs.value.trim().toLowerCase()!==v||!el.isConnected)return;const res=[...new Set([...web,...pool])].slice(0,6);
+      if(!res.length){qr.innerHTML='<div class="qres"><small class="qwait">Nada con ese nombre en Modrinth.</small></div>';return}
+      qr.innerHTML=`<div class="qres">${res.map(m=>`<button data-add="${m.id}">${ic(m.id)}${esc(m.n)}<small>${D.mods.includes(m.id)?'ya está':!okFor(m.id,D.ver)?'no hay para '+D.ver:m.dl?'Modrinth · '+fmtDl(m.dl):'Modrinth'}</small></button>`).join('')}</div>`;
+      paint(qr);qr.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{qs.value='';qr.innerHTML='';addMod(b.dataset.add,b.querySelector('canvas'))})};
+>>>>
+<<<<
+r.st='look';upBulk();await sleep(150+Math.random()*230);if(bulk.run!==run)return;
+        const f=findMod(r.c);
+====
+r.st='look';upBulk();
+        const f=await findMod(r.c);if(bulk.run!==run||!el.isConnected)return;
+>>>>
+<<<<
+  const apiOf=id=>{const m=ALL[id],r=mulberry(hsh(id));if(m.mr!=null){
+====
+  const apiOf=id=>apiReal(id),apiViejo=id=>{const m=ALL[id],r=mulberry(hsh(id));if(m.mr!=null){
+>>>>
+<<<<
+<a class="btn" href="https://modrinth.com/mods?q=${encodeURIComponent(m.n)}" target="_blank" rel="noopener">Abrir en Modrinth</a>
+====
+<a class="btn" href="https://modrinth.com/mod/${encodeURIComponent(id)}" target="_blank" rel="noopener">Abrir en Modrinth</a>
+>>>>
+<<<<
+Sale de la API de Modrinth: el proyecto y sus versiones, dos pedidos. Queda guardado en tu compu un día para no pedirlo de nuevo. ${st.real?`Descargas, seguidores y fechas son de Modrinth, foto del ${MRDATE}. Las versiones se piden al abrir la ficha.`:'En el prototipo estos números son inventados.'}
+====
+Sale de Modrinth: descargas, seguidores y fechas son de la foto del ${MRDATE}. La versión de cada loader se pide al abrir la ficha.
+>>>>
+<<<<
+    if(t.id==='dmore'){t.disabled=true;t.textContent='Mirando Modrinth…';setTimeout(()=>{if(!el.isConnected)return;const got=descu.late.splice(0,descu.late.length>3?3:descu.late.length);
+      if(got.length){descu.fresh=[...got,...descu.fresh];descu.upd='recién';toast(`Llegaron ${got.length} que nunca usaste. Están arriba de todo.`)}else{descu.upd='recién';toast('Nada nuevo desde hace un rato. Igual se fija solo cada 6 horas.')}
+      if(mesa.tab==='desc'&&!ficha)renderBoard()},RM?100:1100);return}
+====
+    if(t.id==='dmore'){t.disabled=true;t.textContent='Mirando Modrinth…';traerNuevos(D).then(n=>{if(!el.isConnected)return;
+      toast(n?`Llegaron ${n} que nunca usaste. Están arriba de todo.`:'Nada nuevo que no tengas. Probá en un rato.');
+      if(mesa.tab==='desc'&&!ficha)renderBoard()});return}
+>>>>
+<<<<
+    on('#mrp',()=>{const H=D.half,p=[H&&H.quests.on&&'misiones',H&&(uniOf(D).n||H.recipes.edits.length)&&'recetas',H&&'ajustes y teclas',H&&'mundo',H&&(H.look.tex.length||H.look.shader)&&'look'].filter(Boolean);toast(`Guardado en Descargas\\${D.name}.mrpack: ${D.mods.length} mods${halfMods(D).length?` más ${halfMods(D).length} de la otra mitad`:''}${p.length?`, y adentro ${p.join(', ')}`:''}. (Prototipo: no guarda nada.)`,5600)});
+====
+    on('#mrp',()=>exportarPack(D));
+>>>>
+<<<<
+    on('#casa',()=>{const free=houses.findIndex(h=>h.state==='empty');if(free<0){toast('No hay árboles libres. Abandoná una casa primero.');return}
+      closePanel();goForest();setTimeout(()=>{focusTree(free);setTimeout(()=>openBuild(free,{name:D.name,mods:D.mods.length}),900)},700)})};
+====
+    on('#casa',()=>casaDePack(D))};
+>>>>
+<<<<
+  const thumb=(e)=>e.kind==='idea'?`<div class="lth idea">idea</div>`:
+====
+  const thumb=(e)=>e.seed==null?`<div class="lth idea">${e.kind==='none'?'?':'link'}</div>`:
+>>>>
+<<<<
+    if(!loro.on)s+=`<div class="lsleep"><span><b>El loro duerme.</b> Despertalo y lo que le mandes por Telegram aparece acá.</span><button class="mb" id="lwake">Despertarlo</button></div>`;
+    s+=`<div class="ltop"><p class="bh">Solo lo que te trajo el loro: cada video con los mods que encontró y cómo se dio cuenta.</p><button class="mb" id="ltest" ${busy||!loro.on?'disabled':''}>Probar: mandarle un top</button></div>
+      <details class="lhow" ${howOpen?'open':''}><summary>Cómo se da cuenta de qué mod es</summary><ol>
+        <li>Si le mandás un link de Modrinth, lo lee directo. No adivina nada.</li>
+        <li>De un video baja solo el título, la descripción, los capítulos, el comentario fijado y el audio. Casi siempre los nombres están ahí.</li>
+        <li>Si no alcanza, escucha lo que dicen y lee lo que aparece escrito en pantalla. Todo en tu compu.</li>
+        <li>Si es un top, lo corta por momentos (capítulos, o cuando cambia el nombre en pantalla). Cada mod queda con su minuto.</li>
+        <li>Cada nombre lo busca en Modrinth. Si hay dos parecidos, compara el ícono y las capturas con lo que se ve en el video.</li>
+        <li>Lo que no tiene claro te lo pregunta por Telegram. Lo que contestás lo anota para la próxima.</li></ol></details><div class="lwood">`;
+====
+    if(!loro.on)s+=`<div class="lsleep"><span><b>El loro duerme.</b> Despertalo con un bot tuyo de Telegram y lo que le mandes aparece acá.</span><button class="mb" id="lwake">Despertarlo</button></div>`;
+    s+=`<div class="ltop"><p class="bh">Lo que le mandaste al loro por Telegram: lo que cuelga en la pared y lo que dejó en el cofre por revisar.</p></div>
+      <details class="lhow" ${howOpen?'open':''}><summary>Qué entiende el loro</summary><ol>
+        <li>Un link de Modrinth (modrinth.com/mod/…): lo lee directo y lo cuelga en la pared.</li>
+        <li>Un nombre, como <i>create</i>: lo busca en Modrinth y te contesta con lo que encontró. Para colgarlo, le mandás <i>/colgar</i> y el nombre.</li>
+        <li>Cualquier otra cosa (un video, un link de otro lado): la deja en el cofre por revisar y la ves en la pared.</li>
+        <li>Solo te escucha a vos: el bot es tuyo y se empareja con un código. Anda mientras Treehouse está abierto.</li></ol></details>
+      ${loroIn.length?'':'<p class="dempty">Todavía no te trajo nada.</p>'}<div class="lwood">`;
+>>>>
+<<<<
+    if(t.id==='lwake'){loro.on=true;parrot.state='wake';parrot.t0=performance.now();zzL.hidden=true;toast('El loro se despertó.');renderBoard();return}
+====
+    if(t.id==='lwake'){openLoro();return}
+>>>>
+<<<<
+  el.addEventListener('input',e=>{const t=e.target;if(t.id!=='sq')return;const v=t.value.trim().toLowerCase(),i=+t.dataset.si,box=el.querySelector('#sqr');if(!v){box.innerHTML='';return}
+    const res=Object.values(ALL).filter(m=>m.n.toLowerCase().includes(v)).slice(0,5);
+====
+  el.addEventListener('input',async e=>{const t=e.target;if(t.id!=='sq')return;const v=t.value.trim().toLowerCase(),i=+t.dataset.si,box=el.querySelector('#sqr');if(!v){box.innerHTML='';return}
+    const loc=Object.values(ALL).filter(m=>m.cargado&&m.n.toLowerCase().includes(v)).slice(0,3),web=await buscarModrinth(v);if(t.value.trim().toLowerCase()!==v||!box.isConnected)return;
+    const res=[...new Set([...loc,...web])].slice(0,6);
+>>>>
+<<<<
+  if(!d())newForm=NEWF();
+  render()}
+====
+  // cuando llega algo de Modrinth se vuelve a dibujar, salvo mientras escribís
+  let datosEsp=false;
+  el.addEventListener('th-datos',()=>{const a=document.activeElement;
+    if(a&&el.contains(a)&&a.matches('input,textarea,select')){if(!datosEsp){datosEsp=true;a.addEventListener('focusout',()=>{datosEsp=false;setTimeout(()=>el.isConnected&&el.dispatchEvent(new Event('th-datos')),60)},{once:true})}return}
+    if(autoBusy||mesa.drafts.some(x=>x.testing))return;const sc={};el.querySelectorAll('[id]').forEach(x=>{if(x.scrollTop)sc[x.id]=x.scrollTop});const top=el.scrollTop;
+    if(!d())renderBoard();else render();el.scrollTop=top;for(const [k,v] of Object.entries(sc)){const x=el.querySelector('#'+k);if(x)x.scrollTop=v}});
+  if(!d())newForm=NEWF();
+  render()}
+>>>>
+<<<<
+const MRNOW=new Date(MRD.cuando).getTime();
+====
+let MRNOW=new Date(MRD.cuando).getTime();
+>>>>
+<<<<
+const galOf=id=>{const m=ALL[id];return m&&m.mr!=null?MRD.gal[m.mr]||[]:[]};
+====
+const galOf=id=>{const m=ALL[id];return m&&m.gal&&m.gal.length?m.gal.slice(0,6):m&&m.mr!=null?MRD.gal[m.mr]||[]:[]};
+>>>>
+<<<<
+<img src="${src}" alt="Captura de ${esc(m.n)}" draggable="false">
+====
+<img src="${esc(src)}" alt="Captura de ${esc(m.n)}" draggable="false" loading="lazy" referrerpolicy="no-referrer">
+>>>>
+<<<<
+edits:has('backpacks')?[{k:'Cambiar',t:'Mochila',n:'pide 8 de cuero en vez de 4'}]:[]
+====
+edits:[]
+>>>>
+<<<<
+kit:['xaero','jade',
+====
+kit:['xaeros-minimap','jade',
+>>>>
+<<<<
+else if(x.hq==='edit'){Q.busy=true;toast('Abrí Minecraft con el editor de misiones. Cuando lo cierres, leo lo que armaste.',3600);
+====
+else if(x.hq==='edit'){if(!D.testing)runTest(el,D,render,'misiones');return;
+>>>>
+<<<<
+const freeKey=K=>['N','K','G','H','Y','U','O','P'].find(k=>!K.L.some(x=>x[2]===k))||'F8';
+====
+const freeKey=K=>['N','K','G','H','Y','U','O','P'].find(k=>!(K.all||K.L).some(x=>x[2]===k))||'F8';
+>>>>
+<<<<
+<td>${esc(n)}<small>${esc(ALL[id].n)}</small></td>
+====
+<td>${esc(n)}<small>${esc(ALL[id]?ALL[id].n:id==='minecraft'?'Minecraft':id)}</small></td>
+>>>>
+<<<<
+        :'<p class="hoff">Tus mods no traen teclas propias que choquen.</p>';
+====
+        :`<p class="hoff">${H.keys.real?'Tus mods no traen teclas propias.':'Las teclas las leo del juego: tocá Probar, abrilo y cerralo, y aparecen acá con sus choques.'}</p>`;
+>>>>
+<<<<
+Se arma adentro de Minecraft, con el editor de FTB Quests: el launcher abre el pack listo para editar y guarda lo que hagas.
+====
+Se arma adentro de Minecraft, con Odyssey Quests: el launcher abre el pack de prueba, las armás jugando y al cerrar quedan guardadas.
+>>>>
+<<<<
+<p class="tiny">Se abre un mundo de prueba con trucos. Abrí el libro de misiones y prendé el modo edición. Cuando cerrás Minecraft, las misiones quedan en el pack y viajan al exportar. Si después sacás un mod que usan, Probar te avisa cuál.</p>
+====
+<p class="tiny">Se abre el pack de prueba. Creá un mundo con trucos y apretá U: con trucos, las misiones se editan ahí. Cuando cerrás Minecraft, quedan en el pack y viajan en la casa y en el .mrpack.</p>
+>>>>
+<<<<
+El launcher lo encuentra y lo unifica todo, sin que elijas nada. Abajo podés cambiar o sacar recetas, y prender el modo experto.
+====
+Lo unifica Almost Unified, sin que elijas nada. Abajo podés prender el modo experto.
+>>>>
+<<<<
+Esto es lo que ya sé de tus mods: al probar el pack leo las etiquetas del juego y unifico también lo que no conozco.
+====
+Esto es lo que ya sé de tus mods: Almost Unified lee las etiquetas del juego y unifica también lo que no está en esta lista.
+>>>>
+<<<<
+${O.every(r=>r.ore.every(x=>OREOFF.includes(x)))?`Apago los otros en los ajustes de ${[...new Set(O.flatMap(r=>r.ore))].map(nm).join(' y ')}.`:`No sé cómo apagar el de ${[...new Set(O.flatMap(r=>r.ore).filter(x=>!OREOFF.includes(x)))].map(nm).join(', ')}: puede aparecer repetido, pero al picarlo da lo mismo.`}
+====
+Almost Unified cambia los otros por ese cuando se genera el mundo.
+>>>>
+<<<<
+Pasa cuando juntás, por ejemplo, Create con Mekanism. Al probar el pack igual reviso las etiquetas del juego.
+====
+Pasa cuando juntás, por ejemplo, Create con Mekanism.
+>>>>
+<<<<
+      s+=`</div><div class="hsec"><div class="hst"><b>Recetas cambiadas</b><span class="tiny">${R.edits.length||'ninguna'}</span></div>`;
+      if(R.edits.length)s+=`<ul class="edl">${R.edits.map((x,j)=>`<li><em class="${x.k==='Sacar'?'r':''}">${x.k}</em><b>${esc(x.t)}</b><span>${esc(x.n)}</span><button class="x" data-ed="${j}">Deshacer</button></li>`).join('')}</ul>`;
+====
+      s+='</div>';
+>>>>
+<<<<
+      s+=`<div class="craft"><div class="gui cg"><div class="cgrid">${R.grid.map((g,j)=>{const M=g&&MATS.find(m=>m[0]===g);return `<button class="slot" data-cg="${j}" aria-label="${M?M[1]:'vacío'}">${M?`<i style="background:${M[2]}"></i>`:''}</button>`}).join('')}</div><span class="carrow">→</span><div class="slot cout">${R.out?ic(R.out):''}</div></div>
+        <div class="cside"><span class="hl">Material</span><div class="mats">${MATS.map(([k,n,c])=>`<button class="mat ${mat===k?'on':''}" data-mat="${k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>
+        <label class="hl" for="cout">Qué sale</label><select id="cout" class="in"><option value="">Elegí un mod del pack…</option>${D.mods.filter(x=>ALL[x].cat!=='Librería').map(x=>`<option value="${x}" ${R.out===x?'selected':''}>${esc(ALL[x].n)}</option>`).join('')}</select>
+        <div class="row"><button class="mb" data-hr="save" ${R.out&&R.grid.some(Boolean)?'':'disabled'}>Guardar receta</button><button class="mb red" data-hr="rm" ${R.out?'':'disabled'}>Que no se pueda fabricar</button></div></div></div>`;
+====
+      // sin recetas a mano: la grilla elegía mods en vez de ítems
+>>>>
+<<<<
+      s+=`${R.edits.length||R.expert?need('kube'):''}</div><div class="hsec"><div class="hst"><b>Modo experto</b>
+====
+      s+=`<div class="hsec"><div class="hst"><b>Modo experto</b>
+>>>>
+<<<<
+<p class="tiny">${esc(expertTxt(D))}</p></div>`}
+====
+<p class="tiny">${esc(expertTxt(D))}</p>${R.expert?need('kube'):''}</div>`}
+>>>>
+<<<<
+  const expertTxt=D=>{const T=D.mods.filter(x=>ALL[x].cat==='Tecnología').slice(0,3).map(x=>ALL[x].n);
+    return T.length>=2?`${T[1]} pide piezas de ${T[0]}${T[2]?`, y ${T[2]} de los dos`:''}. Las herramientas de diamante piden un paso más. Se juega en orden, como en los packs expertos.`:'Las herramientas y armaduras piden un paso más. Con dos mods de máquinas, también se cruzan entre ellos.'};
+====
+  const expertTxt=D=>{const P=['create','immersiveengineering'].find(x=>D.mods.includes(x)),T=P?D.mods.filter(x=>x!==P&&ALL[x]&&ALL[x].cat==='Tecnología').slice(0,3).map(x=>ALL[x].n):[];
+    return `Las herramientas y armaduras de diamante se hacen mejorando las de hierro.${T.length?` Y las máquinas de ${T.join(', ')} piden placas de hierro en vez de lingotes: las hacés con ${ALL[P].n}.`:P?'':' Con Create o Immersive Engineering, además, las máquinas de los otros mods piden placas.'}`};
+>>>>
+<<<<
+  const WSP=[['aldea','Cerca de una aldea'],['azar','Donde caiga'],['juntos','Todos en el mismo lugar']];
+====
+  const WSP=[['azar','Donde caiga'],['juntos','Todos en el mismo lugar']];
+>>>>
+<<<<
+<p>Cómo arranca el mundo cuando alguien abre el pack: el terreno, las reglas y con qué empezás.</p>
+====
+<p>Cómo arranca cada mundo nuevo del pack. Las reglas y la dificultad las pone KubeJS la primera vez que se abre el mundo. El terreno y la semilla van al server: jugando solo, se eligen al crear el mundo.</p>
+>>>>
+<<<<
+        <div class="hsec"><span class="hl">Con qué empezás</span><div class="gui kitg"><div class="inv">${w.kit.map((x,j)=>`<button class="slot ${x?'filled':''} ${H.kitSel===j?'sel':''}" data-kit="${j}" aria-label="Lugar ${j+1}">${x?ic(x):''}</button>`).join('')}</div></div>
+        ${H.kitSel!=null?`<div class="kitp"><span class="tiny">Va en el lugar ${H.kitSel+1}:</span><div class="srow">${pool.map(x=>`<button class="ms" data-kp="${x}" title="${esc(ALL[x].n)}">${ic(x)}</button>`).join('')}</div><button class="mb sq" data-kp="">Vaciar</button></div>`
+          :'<p class="tiny">Tocá un lugar para elegir qué va. Es lo que tiene cada uno en la mano la primera vez que entra.</p>'}</div>`}
+====
+        `}
+>>>>
+<<<<
+<p>Texturas, shaders y el menú del principio. Lo que elijas va adentro del pack, ya puesto.</p>
+====
+<p>Texturas y shaders. Lo que elijas va adentro del pack, ya puesto.</p>
+>>>>
+<<<<
+        <div class="hsec"><div class="hst"><b>Menú del principio</b><label class="alw">${lev2(L.menu.on,'data-lm2="on"')}Cambiarlo</label></div>
+        <div class="tmenu bg-${L.menu.on?L.menu.bg:'panorama'} b-${L.menu.on?L.menu.btn:'centro'}">${L.menu.on&&L.menu.logo?`<b class="tlogo">${esc(D.name)}</b>`:'<b class="tlogo mc">MINECRAFT</b>'}<div class="tbtns"><i>Un jugador</i><i>Multijugador</i><i>Mods</i><i>Opciones</i></div><small>${esc(D.ver)} · ${D.mods.length} mods</small></div>
+        ${L.menu.on?`<div class="mopts"><span class="hl">Fondo</span><div class="seg sm">${[['panorama','Panorama'],['casa','Tu casa del árbol'],['noche','Noche']].map(([k,n])=>`<button class="${L.menu.bg===k?'on':''}" data-lmb="${k}">${n}</button>`).join('')}</div>
+          <span class="hl">Botones</span><div class="seg sm">${[['izq','A la izquierda'],['centro','Al medio']].map(([k,n])=>`<button class="${L.menu.btn===k?'on':''}" data-lmt="${k}">${n}</button>`).join('')}</div>
+          <label class="alw">${lev2(L.menu.logo,'data-lm2="logo"')}El nombre del pack como logo</label>${need('menu')}</div>`:''}</div>`}
+====
+        `}
+>>>>
+<<<<
+const roleOf=(id,R,anc)=>{const m=ALL[id];if(anc.has(id))return 'con';if(esTema(R.estilo)?(m.mcats||[]).includes(R.estilo):(CORE[R.estilo]||[]).includes(m.cat))return 'core';
+  if(['Mundo','Bichos','Aventura'].includes(m.cat))return 'mundo';if(m.cat==='Rendimiento')return 'rend';return 'comodo'};
+====
+const roleOf=(id,R,anc)=>{const m=ALL[id];if(anc.has(id))return 'con';const cat=catRumbo(m,R.estilo);if(esTema(R.estilo)?(m.mcats||[]).includes(R.estilo):(CORE[R.estilo]||[]).includes(cat))return 'core';
+  if(['Mundo','Bichos','Aventura'].includes(cat))return 'mundo';if(cat==='Rendimiento')return 'rend';return 'comodo'};
+>>>>
+<<<<
+  const ancSet=new Set(anc.keys()),by={};
+====
+  const ancSet=new Set([...anc].filter(([id,a])=>a[0]>=1||!(CORE[R.estilo]||[]).includes(catRumbo(ALL[id],R.estilo))).map(x=>x[0])),by={};
+>>>>
+<<<<
+  const addonsOf=(id,D)=>addonsFoto(id); // la app pisa esta línea: busca en Modrinth en vivo
+====
+  const addonsOf=(id,D)=>addonsVivo(id,D,addonsFoto,renderBoard);
+>>>>
+<<<<
+<span>${DSUB.add} · de ${MRD.m.length} mods de Modrinth, foto del ${MRDATE}</span>
+====
+<span>${DSUB.add} · busco en Modrinth en vivo, para la versión del pack</span>
+>>>>
