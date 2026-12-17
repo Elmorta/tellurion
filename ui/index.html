@@ -1312,6 +1312,28 @@ body.tellurion .panel canvas.visor-skin{display:block;width:150px;height:210px;m
 /* lo elegido (y la acción principal) va resaltado como el botón con foco del juego */
 body.tellurion .panel .btn.lamp{color:#ffffa0;border-color:#fff}
 body.tellurion.gui-mc .panel .btn.lamp{border-image:var(--mc-boton-hi) 3 fill / 6px stretch}
+/* letra del juego (letra-mc.js) en títulos, botones y etiquetas; el texto largo sigue en Atkinson Hyperlegible */
+body.tellurion.letra-mc,body.tellurion.letra-mc #tel{--f-pixel:"Minecraft del juego","Pixelify Sans","Courier New",monospace;--f-hand:"Minecraft del juego","Pixelify Sans","Courier New",monospace}
+body.tellurion.letra-mc .panel :is(.btn,.choice b,.seg button,.x,.skin,.lnkb,.lever,h2,h3,.lbl){font-family:var(--f-pixel)}
+/* interruptores como los botones de opciones del juego: "Sí" / "No" */
+body.tellurion .panel .lever{width:auto;min-width:64px;height:auto;min-height:30px;padding:2px 12px;transform:none;margin-right:0;font-family:var(--f-pixel);font-size:15px;
+  color:#fff;text-shadow:2px 2px 0 #3f3f3f;background:#6f6f6f;border:2px solid #000;box-shadow:inset 2px 2px 0 #a9a9a9,inset -2px -3px 0 #4b4b4b;border-radius:0}
+body.tellurion .panel .lever::after{content:"No";position:static;display:inline;width:auto;height:auto;background:none;box-shadow:none;transition:none}
+body.tellurion .panel .lever.on::after{content:"Sí"}
+body.tellurion .panel .lever:is(:hover,:focus-visible){background:#7a84c2;border-color:#fff;box-shadow:inset 2px 2px 0 #b3bbef,inset -2px -3px 0 #4a5291;color:#ffffa0;outline:none}
+body.tellurion.gui-mc .panel .lever{background:none;box-shadow:none;border:3px solid transparent;border-image:var(--mc-boton) 3 fill / 6px stretch;image-rendering:pixelated}
+body.tellurion.gui-mc .panel .lever:is(:hover,:focus-visible){background:none;box-shadow:none;border-image:var(--mc-boton-hi) 3 fill / 6px stretch}
+/* cuentas como la lista de servidores del juego: fondo negro y la elegida con borde blanco, sin raya al costado */
+body.tellurion .panel .acc{border-left:0;background:#000;box-shadow:inset 0 0 0 2px #000}
+body.tellurion .panel .acc.on{box-shadow:inset 0 0 0 2px #fff}
+body.tellurion .panel .acc b{color:#fff}body.tellurion .panel .acc small{color:#a0a0a0}body.tellurion .panel .acc .now{color:#fff}
+/* la letra del juego se ve nítida en múltiplos de 8 px (escala 2 = 16 px, títulos a escala 3) y no se corta en la barra */
+body.tellurion.letra-mc #tel .mc-btn{font-size:16px;white-space:nowrap}
+body.tellurion.letra-mc #tel .mc-btn small{font-family:var(--f-ui);font-size:12px}
+body.tellurion.letra-mc .panel .ph h2{font-size:24px;line-height:1.15}
+body.tellurion.letra-mc .panel .ph h2 small{font-family:var(--f-ui);font-size:13px;margin-top:4px}
+body.tellurion.letra-mc .panel :is(.btn,.btn.lamp,.seg button,.x,.lnkb,.lever,.lbl,.choice b,.skin){font-size:16px}
+body.tellurion.letra-mc #tel .etiqueta-mc b,body.tellurion.letra-mc #tel .etiqueta-mc.jugador{font-size:16px}
 </style>
 <div id="tel">
 <div id="escena" aria-label="Taller del relojero en 3D: el mundo elegido sobre la mesa y la estantería giratoria con los demás">

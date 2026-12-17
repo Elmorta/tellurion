@@ -5,5 +5,13 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCQUU0RjBERENEMjM4QUQKUldTdE9OTGNEVSt1YXhkTENSWWozeDZJQlExSGZienJhMlhQK3g1SkZhZkhlUENhRjJ4bDhtK3UK"
     }
+  },
+  "bundle": {
+    "icon": [
+      "icons-tellurion/32x32.png",
+      "icons-tellurion/128x128.png",
+      "icons-tellurion/128x128@2x.png",
+      "icons-tellurion/icon.ico"
+    ]
   }
 }

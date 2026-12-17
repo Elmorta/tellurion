@@ -6,7 +6,7 @@ Minecraft es marca de Mojang Studios. Tellurion no está afiliado a Mojang ni a 
 
 
 ## Lo que Tellurion NO trae adentro
-- **Minecraft** (marca, texturas, modelos y sonidos de Mojang/Microsoft): no se incluye nada. La app baja el juego de los servidores oficiales y lee los bloques y texturas del `client.jar` en tu compu, en el momento. También salen de ahí, en el momento, las skins de fábrica (Steve, Alex y las demás) y los sprites de la interfaz (botones, campos de texto, fondo de inventario). Tellurion no trae skins ni dibujos propios.
+- **Minecraft** (marca, texturas, modelos y sonidos de Mojang/Microsoft): no se incluye nada. La app baja el juego de los servidores oficiales y lee los bloques y texturas del `client.jar` en tu compu, en el momento. También salen de ahí, en el momento, las skins de fábrica (Steve, Alex y las demás) y los sprites de la interfaz (botones, campos de texto, fondo de inventario) y la letra. Tellurion no trae skins ni dibujos propios.
 - **Modrinth**: la lista de mods que viene incorporada tiene solo datos públicos de su API (nombre, autor, descripción corta, descargas). Los íconos y capturas se bajan de Modrinth al momento.
 
 ## three.js (MIT)
@@ -15,8 +15,11 @@ Copyright 2010-2024 Three.js Authors. Licencia MIT, mismo texto que el archivo `
 ## skinview3d y skinview-utils (MIT)
 Copyright (c) 2014-2018 Kent Rasmussen; Copyright (c) 2017-2022 Haowei Wen, Sean Boult and contributors. https://github.com/bs-community/skinview3d — el modelo del jugador del taller y el visor de la skin. Licencias en `tellurion/vendor/skinview3d/LICENSE` y `tellurion/vendor/skinview-utils/LICENSE`.
 
+## opentype.js (MIT)
+Copyright (c) 2020 Frederik De Bleser. https://github.com/opentypejs/opentype.js — arma en el momento la letra de Minecraft a partir de los mapas de bits del jar del usuario (`tellurion/letra-mc.js`). Licencia en `tellurion/vendor/opentype/LICENSE`.
+
 ## Pixelarticons (MIT)
-Copyright (c) 2019 Gerrit Halfmann. https://github.com/halfmage/pixelarticons — los íconos de cerrar, agregar y desplegar (`tellurion/iconos`). Licencia en `tellurion/iconos/LICENSE-pixelarticons`.
+Copyright (c) 2019 Gerrit Halfmann. https://github.com/halfmage/pixelarticons — los íconos de cerrar, agregar y desplegar (`tellurion/iconos`) y el logo de Tellurion (el ícono `globe`, en blanco con la sombra del texto de Minecraft: `docs/logo`, `src-tauri/icons-tellurion`). Licencia en `tellurion/iconos/LICENSE-pixelarticons`.
 
 ## Fuentes (SIL Open Font License 1.1)
 - **Pixelify Sans**: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)

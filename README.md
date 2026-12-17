@@ -1,3 +1,5 @@
+<img src="docs/logo/globo-1024.png" alt="" width="96">
+
 # Tellurion
 
 Un launcher de Minecraft para jugar con tus amigos sin pelearte con mods, versiones ni Java.

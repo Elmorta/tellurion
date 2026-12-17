@@ -299,6 +299,7 @@ new MutationObserver(async () => {
 }).observe(document.body, {childList: true, subtree: true});
 addEventListener('th-skin', () => { const cv = B.skin(); if (visor && cv) visor.loadSkin(cv); });
 import('./gui-mc.js').then(m => m.cargarGui());
+import('./letra-mc.js').then(m => m.cargarLetra());
 
 let pagina = 0;
 window.TH = {mundosVisibles, protagonista, elegir, cambiarProtagonista, panelPlanos: (p, m) => p === 'nuevo' || !m ? nuevoMundo() : apariencia(m), panelCuenta: () => B.openMe(), abrirAjuste,

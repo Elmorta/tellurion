@@ -1,5 +1,17 @@
 # Notas de versión
 
+## Tellurion 0.3.1 — se ve como Minecraft (pre-release)
+**Antes de instalar**
+- El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.
+- Sigue siendo **pre-release**: todavía no se probó en una PC limpia.
+
+**Cambios**
+- Paneles, botones, campos de texto y la letra salen del propio juego (se leen del Minecraft que baja la app; no vienen con Tellurion).
+- Skins de fábrica: las 9 de Minecraft (Steve, Alex y las demás). Visor 3D de la skin en el panel de la cuenta (skinview3d).
+- Las opciones de encendido/apagado son botones "Sí/No", como en el juego.
+- Logo nuevo: el globo de Pixelarticons (MIT).
+- Taller de respaldo (sin juego bajado todavía) liso, sin dibujos.
+
 ## Tellurion 0.3.0 — primera versión pública (pre-release)
 Tellurion es la cara nueva de Treehouse: los mundos viven en la estantería de un taller de relojero en 3D.
 

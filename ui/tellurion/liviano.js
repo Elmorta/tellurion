@@ -44,25 +44,7 @@ const foto = document.createElement('canvas'); foto.className = 'foto-taller'; f
 const capa = document.createElement('div'); capa.className = 'zonas'; escena.append(capa);
 placasDiv.style.cssText += ';position:absolute;inset:0;pointer-events:none';
 
-// ---------- planetas en 2D: un círculo de pixeles con los colores del bloque ----------
-const COLOR = {pasto: ['#60a03c', '#7a5638'], nieve: ['#f0f6fc', '#7a5638'], nether: ['#702828', '#ff7814'], amatista: ['#8856c8', '#5a3290'],
-  desierto: ['#e2ce8c', '#ceb06e'], oceano: ['#2c5cc8', '#50968c'], end: ['#dedea0', '#1c1228']};
-const cachePl = new Map();
-function planeta2d(m) {
-  const d = diseño(m), k = d.sup + d.tinte + d.forma;
-  if (!cachePl.has(k)) {
-    const n = 12, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), [a, b] = COLOR[d.sup] || COLOR.pasto;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const dx = i - n / 2 + .5, dy = j - n / 2 + .5;
-      if (d.forma !== 'cubo' && dx * dx + dy * dy > (n / 2) ** 2) continue;
-      x.fillStyle = (i * 7 + j * 13) % 5 === 0 || j > n * .7 ? b : a; x.fillRect(i, j, 1, 1);
-    }
-    if (d.tinte) { x.globalCompositeOperation = 'multiply'; x.fillStyle = d.tinte; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'destination-in'; x.drawImage(c, 0, 0); }
-    x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i + j > n * 1.35 && x.getImageData(i, j, 1, 1).data[3]) x.fillRect(i, j, 1, 1);
-    cachePl.set(k, c.toDataURL());
-  }
-  return cachePl.get(k);
-}
+// sin planetas dibujados: el respaldo es liso (los mundos están en las placas y en la barra)
 
 // ---------- encaje de la foto (object-fit: cover) ----------
 let modo = '', pos = {s: 1, ox: 0, oy: 0};
@@ -114,14 +96,14 @@ function pintar() {
     const k = TH().pagina * POR + i, m = lista[k] || null, nuevo = k === lista.length; if (!m && !nuevo) return null;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'placa' + (modo === 'v' ? ' chica' : ''); b.dataset.p = JSON.stringify(xy); b.dataset.fila = i < 4 ? 0 : 1; b.style.pointerEvents = 'auto';
     b.style.transform = 'translate(-50%,0)';
-    if (m) { const [cl] = TH().txtEstado(m); b.innerHTML = `<img class="mini" alt="" src="${planeta2d(m)}"><span class="est ${cl} estado"></span>${esc(m.nombre)}<span class="amigos">${m.amigos.length ? ' · ' + m.amigos.length : ''}</span>`; b.onclick = () => TH().cambiarProtagonista(m); }
+    if (m) { const [cl] = TH().txtEstado(m); b.innerHTML = `<span class="est ${cl} estado"></span>${esc(m.nombre)}<span class="amigos">${m.amigos.length ? ' · ' + m.amigos.length : ''}</span>`; b.onclick = () => TH().cambiarProtagonista(m); }
     else { b.textContent = '+ Nuevo mundo'; b.onclick = () => TH().panelPlanos('nuevo'); }
     return b;
   }).filter(Boolean);
   placasDiv.replaceChildren(...placas);
   for (const b of capa.querySelectorAll('.pal')) b.hidden = grupos < 2;
   const pl = capa.querySelector('.planeta-2d');
-  if (p) { const [cl, tt] = TH().txtEstado(p); cartel.innerHTML = `<b><span class="est ${cl}"></span>${esc(p.nombre)}</b><small>${esc(tt)}</small>`; cartel.hidden = false; cartel.onclick = () => TH().elegir(p); cartel.dataset.p = JSON.stringify([z.mesa[0], z.mesa[1] + 90 * z.h / 900]); cartel.style.transform = 'translate(-50%,0)'; pl.src = planeta2d(p); pl.hidden = false; }
+  if (p) { const [cl, tt] = TH().txtEstado(p); cartel.innerHTML = `<b><span class="est ${cl}"></span>${esc(p.nombre)}</b><small>${esc(tt)}</small>`; cartel.hidden = false; cartel.onclick = () => TH().elegir(p); cartel.dataset.p = JSON.stringify([z.mesa[0], z.mesa[1] + 90 * z.h / 900]); cartel.style.transform = 'translate(-50%,0)'; pl.hidden = true; }
   else { cartel.hidden = true; pl.hidden = true; }
   if (nombreJug) nombreJug.textContent = TH().nick ? TH().nick() : 'Vos';
   ubicar();
