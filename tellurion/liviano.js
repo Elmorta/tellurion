@@ -1,8 +1,8 @@
-// Taller de respaldo: un taller neutro dibujado acá con canvas 2D (sin fotos, sin texturas de nadie) y zonas para tocar.
+// Taller de respaldo: fondo liso y los objetos como botones de Minecraft (sin dibujos propios).
 // Va cuando no hay WebGL o cuando todavía no está el jar de Minecraft para armar el taller de bloques. En reposo no gasta nada.
 // Mismo contrato que escena-mc.js (window.escena3d), así el resto de la app no se entera de cuál está andando.
 import {OPCIONES, TINTES, COLORES_ANILLO, diseño} from './opciones.js';
-import {pintarSkin, figura} from './skin.js';
+import {skinDeFabrica, figura} from './skin.js';
 
 const $ = s => document.querySelector(s), TH = () => window.TH;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -12,13 +12,13 @@ cargando.textContent = 'Armando el taller…';
 
 const estilo = document.createElement('style');
 estilo.textContent = `
-#escena.liviano{background:#1c120a}
+#escena.liviano{background:#101010}
 #escena.liviano .foto-taller{position:absolute;left:0;top:0;image-rendering:pixelated}
 #escena.liviano .zonas{position:absolute;inset:0;pointer-events:none}
 .zonas .zona{position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;cursor:pointer}
-.zonas .zona.obj{background:#3a2716;border:2px solid #7a5524;box-shadow:inset 0 1px 0 rgba(167,121,47,.35);color:#e6d9bd;text-align:left;padding:0 10px;font:inherit;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.zonas .zona.obj{color:#fff;text-shadow:2px 2px 0 #3f3f3f;background:#6f6f6f;border:2px solid #000;box-shadow:inset 2px 2px 0 #a9a9a9,inset -2px -3px 0 #4b4b4b;text-align:left;padding:0 10px;font:inherit;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .zonas .zona.obj b{font-size:13px;line-height:1.2;white-space:nowrap}.zonas .zona.obj small{font-size:11px;opacity:.8;white-space:nowrap}
-.zonas .zona.obj:hover{background:#4a321b}
+.zonas .zona.obj:hover{background:#7a84c2;border-color:#fff;color:#ffffa0}
 .zonas .zona:hover,.zonas .zona:focus-visible{outline:2px solid #000;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
 .zonas .zona .etiqueta-mc{left:50%;top:auto;bottom:100%;transform:translate(-50%,-4px);display:none;pointer-events:none}
 .zonas .zona:hover .etiqueta-mc,.zonas .zona:focus-visible .etiqueta-mc,#escena.con-etiquetas .zonas .zona .etiqueta-mc{display:block}
@@ -40,18 +40,7 @@ const Z = {w: 1600, h: 900, objetos: OBJ.map(([k, nombre, que, panel], i) => ({k
   jugador: [410, 360, 540, 700], mesa: [770, 560], palancas: [[985, 455], [1495, 455]],
   slots: [[1065, 322], [1170, 322], [1275, 322], [1380, 322], [1065, 512], [1170, 512], [1275, 512], [1380, 512]]};
 const foto = document.createElement('canvas'); foto.className = 'foto-taller'; foto.width = Z.w / 4; foto.height = Z.h / 4; escena.prepend(foto);
-// pared de tablas, piso, estante y mesa: pixeles de 4x4 en colores de madera (hecho acá, sin texturas de afuera)
-{ const g = foto.getContext('2d'), W = foto.width, H = foto.height, azar = (i, j) => ((i * 73856093) ^ (j * 19349663)) >>> 0;
-  const madera = (x0, y0, w, h, tabla, horiz, cs) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
-    const t = Math.floor((horiz ? j : i) / tabla), r = azar(i + x0, j + y0) % 100, borde = (horiz ? j : i) % tabla === 0;
-    g.fillStyle = borde ? cs[3] : r < 6 ? cs[2] : cs[t % 2]; g.fillRect(x0 + i, y0 + j, 1, 1); } };
-  madera(0, 0, W, 155, 6, false, ['#5b3f25', '#523822', '#47301c', '#2e1f12']);
-  madera(0, 155, W, H - 155, 5, true, ['#3f2a17', '#3a2615', '#2f1f11', '#22160c']);
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 150, W, 5);
-  for (const y of [95, 142]) { madera(250, y, 130, 5, 32, true, ['#8a6236', '#7d5830', '#6c4b28', '#4a321b']); g.fillStyle = '#2e1f12'; g.fillRect(250, y + 5, 130, 1); g.fillStyle = '#4a321b'; g.fillRect(254, y + 5, 2, 5); g.fillRect(374, y + 5, 2, 5); }
-  madera(150, 150, 85, 6, 20, true, ['#8a6236', '#7d5830', '#6c4b28', '#4a321b']);
-  g.fillStyle = '#4a321b'; g.fillRect(156, 156, 4, 24); g.fillRect(225, 156, 4, 24);
-  g.fillStyle = 'rgba(255,190,110,.10)'; g.beginPath(); g.ellipse(192, 120, 70, 45, 0, 0, Math.PI * 2); g.fill(); }
+// sin dibujo propio: fondo liso (el taller de verdad sale de los bloques del jar cuando está)
 const capa = document.createElement('div'); capa.className = 'zonas'; escena.append(capa);
 placasDiv.style.cssText += ';position:absolute;inset:0;pointer-events:none';
 
@@ -144,13 +133,13 @@ addEventListener('keydown', e => { if (TH().panelAbierto || /INPUT|TEXTAREA|SELE
 // ---------- skin: la figura de frente en la zona del jugador ----------
 function ponerSkin(src) {
   const usar = img => { const c = figura(img); c.className = 'figura'; c.setAttribute('aria-hidden', 'true'); if (figuraCanvas) figuraCanvas.replaceWith(c); else capa.querySelector('.jug')?.prepend(c); figuraCanvas = c; };
-  if (src == null || typeof src === 'number') { usar(pintarSkin(src || 0)); return; }
+  if (src == null || typeof src === 'number') { skinDeFabrica(src || 0).then(c => c && usar(c)); return; }
   const img = new Image(); img.onload = () => usar(img); img.src = src;
 }
 function cabeza(src) {   // cara de la skin (con la capa de arriba) en un canvas de 8x8
   const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d');
   const dib = i => { x.drawImage(i, 8, 8, 8, 8, 0, 0, 8, 8); x.drawImage(i, 40, 8, 8, 8, 0, 0, 8, 8); };
-  if (typeof src === 'string') { const i = new Image(); i.onload = () => dib(i); i.src = src; } else dib(pintarSkin(src || 0));
+  if (typeof src === 'string') { const i = new Image(); i.onload = () => dib(i); i.src = src; } else skinDeFabrica(src || 0).then(c => c && dib(c));
   return c;
 }
 

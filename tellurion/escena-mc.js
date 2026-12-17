@@ -10,7 +10,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Atlas, armar, item, imagen, modelo} from './mc/bloques.js';
-import {crearJugador, pintarSkin} from './jugador.js';
+import {crearJugador, skinDeFabrica} from './jugador.js';
 import {OPCIONES, NOMBRES, TINTES, COLORES_ANILLO, diseño} from './opciones.js';
 import {cartel as hacerCartel} from './render-mc.js';
 
@@ -260,7 +260,7 @@ jugador.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ?
 const nombreJug = document.createElement('button'); nombreJug.type = 'button'; nombreJug.className = 'etiqueta-mc jugador'; escena.append(nombreJug);
 nombreJug.onclick = () => TH().abrirAjuste('cuenta');
 function ponerSkin(src) {
-  if (src == null || typeof src === 'number') { jugador.userData.ponerSkin(pintarSkin(src || 0)); return; }
+  if (src == null || typeof src === 'number') { skinDeFabrica(src || 0).then(c => { if (c) { jugador.userData.ponerSkin(c); pedir(); } }); return; }
   const img = new Image(); img.onload = () => { jugador.userData.ponerSkin(img); pedir(); }; img.src = src;
 }
 const invisible = geo => new THREE.Mesh(geo, invisible.mat ??= new THREE.MeshBasicMaterial({visible: false}));
@@ -611,7 +611,7 @@ function cuadro() {
 function cabeza(src) {   // cara de la skin (con la capa de arriba) en un canvas de 8x8
   const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d');
   const dib = i => { x.drawImage(i, 8, 8, 8, 8, 0, 0, 8, 8); x.drawImage(i, 40, 8, 8, 8, 0, 0, 8, 8); };
-  if (typeof src === 'string') { const i = new Image(); i.onload = () => dib(i); i.src = src; } else dib(pintarSkin(src || 0));
+  if (typeof src === 'string') { const i = new Image(); i.onload = () => dib(i); i.src = src; } else skinDeFabrica(src || 0).then(c => c && dib(c));
   return c;
 }
 async function foto(w, h, modo) {   // captura quieta (para pruebas): sin cambiar el estado de la app

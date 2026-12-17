@@ -87,7 +87,7 @@ if os.environ.get('TELLURION')=='1':
         rep(m,"(window.__telMallas=window.__telMallas||[]).push(()=>"+m[:-1]+");")
     rep('<canvas id="gl" aria-label="Bosque de Treehouse">','<canvas id="gl" aria-label="Taller de Tellurion">')
     rep('<canvas id="gl"','<link rel="stylesheet" href="tellurion/fonts.css">\n<style>'+css+'</style>\n'+html+'\n<canvas id="gl"')
-    s=s.replace('<script src="arranque.js"></script>','<script type="importmap">{"imports":{"three":"./tellurion/vendor/three170/three.module.min.js","three/addons/":"./tellurion/vendor/three170/addons/"}}</script>\n<script src="arranque.js"></script>\n<script type="module" src="tellurion/puente.js"></script>')
+    s=s.replace('<script src="arranque.js"></script>','<script type="importmap">{"imports":{"three":"./tellurion/vendor/three170/three.module.min.js","three/addons/":"./tellurion/vendor/three170/addons/","three/examples/jsm/":"./tellurion/vendor/three170/addons/","skinview3d":"./tellurion/vendor/skinview3d/skinview3d.js","skinview-utils":"./tellurion/vendor/skinview-utils/index.js"}}</script>\n<script src="arranque.js"></script>\n<script type="module" src="tellurion/puente.js"></script>')
     if os.path.isdir('ui/tellurion'): shutil.rmtree('ui/tellurion')
     shutil.copytree('tellurion','ui/tellurion',ignore=shutil.ignore_patterns('puente-bosque.js','tellurion.css','tellurion.html','*.md'))
     print('con Tellurion')

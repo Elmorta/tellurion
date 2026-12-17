@@ -24,7 +24,7 @@ async function usarSkin(url,opt={}){const img=await cargarImagen(url);
   toast(avisos.join(' '),6000);return modelo}
 async function skinDeArchivo(ruta){const u=await TH.invoke('skin_de_archivo',{ruta});return usarSkin(u)}
 // las de muestra del prototipo se pintan como un PNG de verdad
-async function usarSkinPintada(j){const cv=paintSkin(SKINS[j]);setSkin(j);await TH.invoke('skin_guardar',{png:cv.toDataURL('image/png'),ruta:null,modelo:'clasico',nombre:SKINS[j].name});
+async function usarSkinPintada(j){const cv=paintSkin(SKINS[j]);setSkin(j);await TH.invoke('skin_guardar',{png:cv.toDataURL('image/png'),ruta:null,modelo:SKINS[j].modelo||'clasico',nombre:SKINS[j].name});
   TH.invoke('skin_a_locales').catch(()=>{});if(cuentaEnUso())TH.invoke('skin_a_microsoft').catch(e=>toast(String(e)))}
 async function skinGuardada(){try{const s=await TH.invoke('skin_actual');if(s.png){const k=SKINS.findIndex(x=>x.name===s.nombre);if(k>=0)setSkin(k);else await usarSkin(s.png,{soloVer:true})}}catch(e){}}
 

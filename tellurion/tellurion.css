@@ -15,10 +15,9 @@ body.tellurion:not(.mods) #gl,body.tellurion:not(.mods) #vignette,body.tellurion
 body.tellurion.mods #tel{display:none}
 @media (max-width:700px){#tel #marca h1{font-size:32px}#tel .cartel,#tel #protagonist-cartel{min-width:0;padding:3px 7px 5px}#tel .cartel b,#tel #protagonist-cartel b{font-size:14px}#tel .cartel small,#tel #protagonist-cartel small{display:none}}
 #tel .placa{position:absolute;pointer-events:none;font-family:var(--f-pixel);font-size:11px;white-space:nowrap;text-align:center;
-  background:linear-gradient(180deg,#d4a840,#b8860b);border:2px solid #5c4008;border-radius:4px;padding:2px 6px;
-  color:#1a1000;text-shadow:0 1px 0 rgba(255,255,255,.3);box-shadow:0 2px 0 #5c4008,inset 0 1px 0 rgba(255,255,255,.2)}
+  background:rgba(0,0,0,.52);border:0;padding:2px 6px;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
 #tel .placa .estado{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
-#tel .placa .amigos{color:#5c4008}
+#tel .placa .amigos{color:#ffffa0}
 #tel .placa.corta{overflow:hidden;text-overflow:ellipsis}
 #tel .placa.chica{font-size:9px;padding:1px 4px;overflow:hidden;text-overflow:ellipsis}
 #tel #protagonist-cartel{position:absolute;pointer-events:auto;cursor:pointer;padding:4px 10px 6px;color:var(--texto);font:inherit;text-align:center;translate:-50% 0;will-change:transform;min-width:96px;z-index:10}
@@ -102,7 +101,7 @@ body:has(#barra) .th-muestra{bottom:calc(72px + env(safe-area-inset-bottom,0px))
 .mp-mod b{display:block}.mp-mod small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.82;font-size:13px;line-height:1.3}
 .mp-dl{display:block;opacity:.65;font-size:12px;margin-top:2px}.mp-mod.off{opacity:.55}
 /* mesa del relojero: el botón de crear siempre a la vista */
-.tl-mesa .tl-pie{position:sticky;bottom:-18px;z-index:2;margin:0 -18px -18px;padding:10px 18px 14px;background:#3a2616;border-top:3px solid #1e120a;box-shadow:0 -8px 12px -6px rgba(0,0,0,.55)}
+.tl-mesa .tl-pie{position:sticky;bottom:-18px;z-index:2;margin:0 -18px -18px;padding:10px 18px 14px;background:#c6c6c6;border-top:2px solid #555}
 .tl-mesa .tl-aspecto summary{cursor:pointer}
 
 .tl-mesa .tl-pver{margin:-2px 0 12px 8px;padding:8px 10px;border-left:3px solid rgba(255,210,122,.5);background:rgba(0,0,0,.2)}.tl-mesa .tl-pver label{display:flex;gap:6px;align-items:center}
@@ -117,14 +116,64 @@ body.tellurion .panel select option{background:#3a2a1c;color:#f3e6cf}
 body.tellurion .panel .lnkb{text-decoration:none;font:inherit;font-size:13px;color:#ffd27a;background:rgba(0,0,0,.28);border:2px solid rgba(255,230,190,.28);padding:1px 8px;cursor:pointer;line-height:1.5}
 body.tellurion .panel .lnkb:hover{background:rgba(255,190,90,.18);border-color:#ffd27a}
 body.tellurion .panel .lnkb:focus-visible,body.tellurion .panel select:focus-visible{outline:3px solid #ffd27a;outline-offset:1px}
-/* acabado 16/12: los paneles de Treehouse entran al taller (madera oscura y latón, títulos en la letra del taller) */
+/* los paneles usan la letra del taller en los títulos */
 body.tellurion{--f-hand:"Pixelify Sans","Courier New",monospace}
-body.tellurion .panel.board{background-color:#3a2414;background-image:linear-gradient(rgba(26,14,6,.62),rgba(26,14,6,.62)),var(--plank);border-color:#160c05;box-shadow:inset 0 0 0 2px #a7792f,inset 0 0 0 4px #160c05,0 8px 0 rgba(8,5,2,.55);scrollbar-color:#a7792f #24160c;scrollbar-width:thin}
-body.tellurion .panel :is(.x,.choice,.seg,.close){border-color:#7a5524}
-body.tellurion .panel .btn:not(.lamp){background:#c9a463}
-body.tellurion .panel .btn[disabled]{background:transparent;border-style:dashed;color:#bfa57a}
 body.tellurion .ph h2{font-size:28px}
 #tel .mc-btn small{font-size:13px;word-spacing:.3em;max-width:300px}
 #tel .mc-btn.grande{min-width:280px}
 #thSalir{background:rgba(0,0,0,.52);padding:3px 9px 4px;text-shadow:2px 2px 0 #3f3f3f}
-body.tellurion .panel .links.sec{border-top-color:#7a5524;box-shadow:inset 0 1px 0 rgba(167,121,47,.3)}
+
+/* ---------- GUI de Minecraft (auditoría 17/12) ----------
+   Referente: las pantallas del propio juego. Fondo de inventario gris (demo_background), botones de piedra (widget/button*) y campos
+   de texto (widget/text_field*) salen del client.jar en el momento (gui-mc.js -> --mc-*). Sin jar, los mismos colores del juego en CSS.
+   Íconos chicos: Pixelarticons (MIT, tellurion/iconos). */
+body.tellurion .panel.board{--on-wood:#404040;--on-wood-soft:#505050;--ink:#fff;--ink-soft:#000;--wood-edge:#000;--lamp:#fff;--paper:#7a84c2;--paper-2:#8b8b8b;--slot:#8b8b8b;
+  color:#404040;background:#c6c6c6;border:2px solid #000;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #555;border-radius:0;scrollbar-color:#6f6f6f #8b8b8b;scrollbar-width:thin}
+body.tellurion.gui-mc .panel.board{background:none;border:8px solid transparent;border-image:var(--mc-panel) 4 fill / 8px stretch;box-shadow:none;image-rendering:pixelated}
+body.tellurion .panel.board > *{image-rendering:auto}
+body.tellurion .panel :is(h2,h3,.lbl,.lead,.note,.tiny,.choice span,p){text-shadow:none}
+body.tellurion .panel :is(h2,h3){color:#404040}
+body.tellurion .panel .ph h2 small{color:#505050}
+body.tellurion .panel .lbl{text-transform:none;letter-spacing:0;font-family:var(--f-pixel);font-size:14px;color:#404040}
+/* botones de piedra */
+body.tellurion .panel :is(.btn,.btn.lamp,.choice,.seg button,.x,.skin,.close,.lnkb),body.tellurion #tel .mc-btn,body.tellurion .tl-pared button,body.tellurion #tel #lista-objetos button,body.tellurion .zonas .zona.obj{
+  color:#fff;text-shadow:2px 2px 0 #3f3f3f;background:#6f6f6f;border:2px solid #000;box-shadow:inset 2px 2px 0 #a9a9a9,inset -2px -3px 0 #4b4b4b;border-radius:0;transform:none}
+body.tellurion .panel :is(.choice span,.choice b,.skin){color:inherit}
+body.tellurion .panel .seg{border:0;gap:4px}body.tellurion .panel .seg button+button{border-left:2px solid #000}
+body.tellurion .panel :is(.btn,.choice,.seg button,.x,.skin,.close,.lnkb):is(:hover,:focus-visible),body.tellurion .panel :is(.seg button,.x,.skin,.choice).on,
+body.tellurion #tel .mc-btn:is(:hover,:focus-visible,[aria-expanded="true"]),body.tellurion .tl-pared button:is(:hover,:focus-visible),body.tellurion #tel #lista-objetos button:is(:hover,:focus-visible),body.tellurion .zonas .zona.obj:hover{
+  background:#7a84c2;border-color:#fff;box-shadow:inset 2px 2px 0 #b3bbef,inset -2px -3px 0 #4a5291;color:#ffffa0;outline:none}
+body.tellurion .panel :is(.btn,.choice,.seg button,.x,.skin,.close,.lnkb)[disabled],body.tellurion #tel .mc-btn:disabled{background:#2c2c2c;color:#a0a0a0;box-shadow:none;border-color:#000;border-style:solid;opacity:1}
+body.tellurion.gui-mc .panel :is(.btn,.choice,.seg button,.x,.skin,.close,.lnkb),body.tellurion.gui-mc #tel .mc-btn,body.tellurion.gui-mc .tl-pared button,body.tellurion.gui-mc #tel #lista-objetos button,body.tellurion.gui-mc .zonas .zona.obj{
+  background:none;box-shadow:none;border:3px solid transparent;border-image:var(--mc-boton) 3 fill / 6px stretch;image-rendering:pixelated}
+body.tellurion.gui-mc .panel :is(.btn,.choice,.seg button,.x,.skin,.close,.lnkb):is(:hover,:focus-visible),body.tellurion.gui-mc .panel :is(.seg button,.x,.skin,.choice).on,
+body.tellurion.gui-mc #tel .mc-btn:is(:hover,:focus-visible,[aria-expanded="true"]),body.tellurion.gui-mc .tl-pared button:is(:hover,:focus-visible),body.tellurion.gui-mc #tel #lista-objetos button:is(:hover,:focus-visible),body.tellurion.gui-mc .zonas .zona.obj:hover{
+  background:none;box-shadow:none;border-image:var(--mc-boton-hi) 3 fill / 6px stretch}
+body.tellurion.gui-mc .panel :is(.btn,.choice,.seg button,.x,.skin,.close,.lnkb)[disabled],body.tellurion.gui-mc #tel .mc-btn:disabled{background:none;border-image:var(--mc-boton-off) 3 fill / 6px stretch}
+/* campos de texto del juego */
+body.tellurion .panel :is(input:not([type]),input[type=text],input[type=search],input[type=number],select,textarea),body.tellurion .mp :is(input,select){
+  color:#e0e0e0;background:#000;border:2px solid #a0a0a0;border-radius:0;box-shadow:none}
+body.tellurion .panel :is(input:not([type]),input[type=text],input[type=search],input[type=number],select,textarea):focus{border-color:#fff;outline:none}
+body.tellurion.gui-mc .panel :is(input:not([type]),input[type=text],input[type=search],input[type=number],select,textarea),body.tellurion.gui-mc .mp :is(input,select){
+  background-color:#000;border:2px solid transparent;border-image:var(--mc-campo) 1 / 2px stretch}
+body.tellurion.gui-mc .panel :is(input:not([type]),input[type=text],input[type=search],input[type=number],select,textarea):focus{border-image:var(--mc-campo-hi) 1 / 2px stretch}
+body.tellurion .panel select option{background:#000;color:#e0e0e0}
+body.tellurion .panel select,body.tellurion.gui-mc .panel select{background-image:url(tellurion/iconos/chevron-down-claro.svg)!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:16px!important}
+/* íconos chicos de Pixelarticons (MIT) en vez de los dibujados a mano */
+body.tellurion .panel .close svg{display:none}
+body.tellurion .panel .close::before{content:"";display:block;width:16px;height:16px;margin:auto;background:currentColor;-webkit-mask:url(tellurion/iconos/close.svg) center/16px no-repeat;mask:url(tellurion/iconos/close.svg) center/16px no-repeat}
+body.tellurion .panel .skin.add canvas{visibility:hidden}
+body.tellurion .panel .skin.add{position:relative}
+body.tellurion .panel .skin.add::before{content:"";position:absolute;left:50%;top:8px;translate:-50% 0;width:40px;height:40px;background:currentColor;-webkit-mask:url(tellurion/iconos/plus.svg) center/40px no-repeat;mask:url(tellurion/iconos/plus.svg) center/40px no-repeat}
+/* textos de los paneles nuevos sobre el gris */
+body.tellurion .mp input,body.tellurion .mp select{color:#e0e0e0}
+body.tellurion .mp-nota{color:#404040}body.tellurion .mp-nota.mal,body.tellurion .mp-aviso.mal{color:#a00000}
+body.tellurion .mp-aviso{background:#8b8b8b;color:#fff;text-shadow:1px 1px 0 #3f3f3f;border-left:4px solid #555}body.tellurion .mp-aviso.mal{border-color:#a00000}
+body.tellurion .mp-mod{border-bottom:2px solid #8b8b8b}body.tellurion .mp-mod img,body.tellurion .mp-mod>i{background:#8b8b8b}
+body.tellurion .tl-mesa .tl-pver{border-left:3px solid #555;background:#b0b0b0}
+body.tellurion .panel .links.sec{border-top:2px solid #555}
+/* visor de la skin (skinview3d) */
+body.tellurion .panel canvas.visor-skin{display:block;width:150px;height:210px;margin:0 auto 8px;background:#8b8b8b;box-shadow:inset 2px 2px 0 #373737,inset -2px -2px 0 #fff;cursor:grab}
+/* lo elegido (y la acción principal) va resaltado como el botón con foco del juego */
+body.tellurion .panel .btn.lamp{color:#ffffa0;border-color:#fff}
+body.tellurion.gui-mc .panel .btn.lamp{border-image:var(--mc-boton-hi) 3 fill / 6px stretch}

@@ -24,7 +24,7 @@ Tus mundos están en la estantería de un taller de relojero. Elegís uno, tocá
 
 Necesitás internet la primera vez de cada mundo (para bajar Minecraft y los mods). Si a la compu le falta WebView2, el instalador lo baja solo.
 
-Tellurion no trae nada de Mojang adentro: los bloques y texturas del taller se leen del Minecraft que la app baja de los servidores oficiales. Hasta que eso está (o si la compu no tiene WebGL), se ve un taller de respaldo más simple, dibujado por la app.
+Tellurion no trae nada de Mojang adentro: los bloques y texturas del taller se leen del Minecraft que la app baja de los servidores oficiales. Lo mismo pasa con la interfaz: los botones, los campos de texto y el fondo de los paneles son los del juego, y las skins de fábrica son las 9 de Minecraft (Steve, Alex y compañía). Hasta que eso está (o si la compu no tiene WebGL), se ve un respaldo liso con los objetos como botones.
 
 ## Primeros pasos
 1. La primera vez te ofrece **Entrar con Microsoft** (la cuenta con la que compraste el juego) o **Jugar sin cuenta**. La contraseña se escribe en la página de Microsoft, nunca en Tellurion.

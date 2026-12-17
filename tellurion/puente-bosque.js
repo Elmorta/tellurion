@@ -14,6 +14,15 @@ function telTick(now){const dt=clamp((now-TEL_ULT)/1000,0,.3);TEL_ULT=now;last=n
 const telAviso=()=>{if(telT)return;telT=setTimeout(()=>{telT=0;window.dispatchEvent(new Event('th-casas'))},120)};
 {const f=refreshSign;refreshSign=function(h){f(h);telAviso()}}
 {const f=buildChar;buildChar=function(cv){f(cv);window.dispatchEvent(new Event('th-skin'))}}
+// skins de fábrica = las 9 del juego (client.jar: Steve, Alex, Ari...), no las pintadas del prototipo; se leen cuando el jar ya está
+{SKINS.length=0;paintSkin=s=>s&&s.cv?s.cv:cnv(64);if(me.skin>=0){me.cv=cnv(64);buildChar(me.cv)}
+ const D=[['steve','wide','Steve'],['alex','slim','Alex'],['ari','wide','Ari'],['efe','wide','Efe'],['kai','wide','Kai'],['makena','wide','Makena'],['noor','wide','Noor'],['sunny','wide','Sunny'],['zuri','wide','Zuri']];
+ const cargar=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+ const probar=async n=>{let v=[];try{v=await TH.invoke('mc_leer',{rutas:D.map(([id,m])=>`assets/minecraft/textures/entity/player/${m}/${id}.png`)})}catch(e){}
+   const L=[];for(let i=0;i<D.length;i++){const img=v[i]&&await cargar(v[i]);if(!img)continue;const c=cnv(64);c.getContext('2d').drawImage(img,0,0);L.push({id:D[i][0],name:D[i][2],modelo:D[i][1]==='slim'?'fino':'clasico',cv:c})}
+   if(!L.length){if(n<90)setTimeout(()=>probar(n+1),4000);return}
+   SKINS.push(...L);if(me.skin>=0)setSkin(Math.min(me.skin,SKINS.length-1))};
+ probar(0)}
 // al taller de mods solo se baja a propósito (botón u objeto), no con la rueda ni las flechas
 {const f=goTaller;goTaller=function(){if(!TEL_PASE&&!telMods())return;(window.__telMallas||[]).splice(0).forEach(m=>m());document.body.classList.add('mods');f()}}
 goForest=function(){if(!telMods())return;closePanel();document.body.classList.remove('mods');view.mode='forest';view.sub=null;dive=null;setWhere();telAviso()};

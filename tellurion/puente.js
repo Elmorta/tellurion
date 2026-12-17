@@ -285,6 +285,20 @@ function tic() { const a = audio(); if (!a) return; const t = a.currentTime + .0
 const nick = () => B.jugador || 'Vos';
 const skin = () => { const cv = B.skin(); try { return cv ? cv.toDataURL() : 0; } catch (e) { return 0; } };
 addEventListener('th-skin', () => E3()?.ponerSkin(skin()));
+// visor de la skin en el panel de la cuenta: skinview3d (MIT), girable con el mouse; se libera al cerrar el panel
+let visor = null;
+const conSkin = cv => { try { return !!cv && cv.getContext('2d').getImageData(8, 8, 8, 8).data.some((v, i) => i % 4 === 3 && v > 0); } catch (e) { return false; } };   // sin skin todavía no se muestra una silueta negra
+new MutationObserver(async () => {
+  if (visor && !visor.canvas.isConnected) { visor.dispose(); visor = null; }
+  const sk = document.querySelector('.panel .skins'); if (!sk || visor || !conSkin(B.skin()) || sk.previousElementSibling?.classList.contains('visor-skin')) return;
+  const c = document.createElement('canvas'); c.className = 'visor-skin'; c.setAttribute('aria-hidden', 'true'); sk.before(c);
+  try { const {SkinViewer, IdleAnimation} = await import('skinview3d');
+    visor = new SkinViewer({canvas: c, width: 150, height: 210, skin: B.skin(), zoom: .8, animation: new IdleAnimation()});
+    visor.controls.enableZoom = false; visor.controls.enablePan = false;
+  } catch (e) { console.warn('visor de skin', e); c.remove(); }
+}).observe(document.body, {childList: true, subtree: true});
+addEventListener('th-skin', () => { const cv = B.skin(); if (visor && cv) visor.loadSkin(cv); });
+import('./gui-mc.js').then(m => m.cargarGui());
 
 let pagina = 0;
 window.TH = {mundosVisibles, protagonista, elegir, cambiarProtagonista, panelPlanos: (p, m) => p === 'nuevo' || !m ? nuevoMundo() : apariencia(m), panelCuenta: () => B.openMe(), abrirAjuste,
