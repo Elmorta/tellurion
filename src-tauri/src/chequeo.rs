@@ -14,7 +14,7 @@ fn fila(estado: &str, titulo: &str, detalle: String, arreglo: Option<(&str, &str
     v
 }
 
-fn mas_nuevo(dir: &Path, ext: &str) -> Option<(PathBuf, SystemTime)> {
+pub(crate) fn mas_nuevo(dir: &Path, ext: &str) -> Option<(PathBuf, SystemTime)> {
     std::fs::read_dir(dir).ok()?.flatten()
         .filter(|e| e.path().extension().map(|x| x.eq_ignore_ascii_case(ext)).unwrap_or(false))
         .filter_map(|e| Some((e.path(), e.metadata().ok()?.modified().ok()?)))
@@ -68,7 +68,7 @@ fn faltan_cargador(juego: &Path) -> Option<(String, Vec<String>)> {
 }
 
 /// Lo importante de un crash-report: qué pasó, cuándo y a qué mods señala.
-fn leer_crash(ruta: &Path) -> (String, Vec<String>) {
+pub(crate) fn leer_crash(ruta: &Path) -> (String, Vec<String>) {
     let t = String::from_utf8_lossy(&std::fs::read(ruta).unwrap_or_default()).to_string();
     let desc = t.lines().find_map(|l| l.strip_prefix("Description: ")).unwrap_or("").trim().to_string();
     let bajo = t.to_lowercase();

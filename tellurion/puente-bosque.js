@@ -126,7 +126,10 @@ window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),le
     b.onclick=async()=>{let i=P.borrador(h);const viejo=()=>{openHouse(h);requestAnimationFrame(()=>panel&&panel.querySelector('#upd')?.click())};
       if(i<0&&h.kind!=='server'){b.disabled=true;b.textContent='Leyendo sus mods…';try{const a=await P.adoptar(h);i=a.i;toast(`Reconocí ${a.n} mods en Modrinth${a.sueltos?`; ${a.sueltos} más no están ahí y se quedan como están`:''}. Ya podés editarlos.`,7000)}catch(e){toast(String(e.message||e),7000);b.disabled=false;b.textContent='Mods de este mundo';return}}
       if(i>=0&&window.TEL_MODPACK)window.TEL_MODPACK(i);else viejo()};L.prepend(b);
-    const u=L.querySelector('#upd');if(u){if(h.kind==='server')u.hidden=true;else u.textContent='Historial de mods'}};
+    const u=L.querySelector('#upd');if(u){if(h.kind==='server')u.hidden=true;else u.textContent='Historial de mods'}
+    // el arreglador: revisa los mods de un mundo propio sin abrir el juego
+    if(h.kind!=='server'&&h.casa.tipo&&!L.querySelector('#tl-arreglar')){const a=document.createElement('button');a.className='x';a.id='tl-arreglar';a.type='button';a.textContent='Arreglar';a.onclick=()=>window.TEL_ARREGLAR(h);b.after(a)}};
+  window.TEL_ARREGLAR=(h,o)=>import('./tellurion/arreglador.js').then(m=>m.abrir(h,o||{})).catch(e=>toast(String(e.message||e),6000));
   new MutationObserver(()=>{if(panel&&panel.isConnected){poner(panel);trabaBorrar(panel);const y=panel.querySelector('#cf #yes');if(y&&y.textContent==='Sí, sacarla')y.textContent='Sí, sacarlo'}}).observe(document.body,{childList:true,subtree:true});
   // no se saca un mundo del taller mientras su juego está abierto o se está instalando
   function trabaBorrar(el){if(el.__telDel)return;el.__telDel=1;el.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#del')||!hAct||!hAct.casa)return;const r=RUN[hAct.casa.id];if(!r||!r.activo)return;

@@ -4,6 +4,7 @@ pub const NOMBRE_APP: &str = env!("NOMBRE_APP");
 mod actualizar;
 mod cargadores;
 mod casas;
+mod arreglador;
 mod chequeo;
 mod limpiar;
 mod cuentas;
@@ -471,6 +472,8 @@ pub fn run() {
             casas::casa_borrar,
             casas::casa_config,
             chequeo::casa_chequeo,
+            arreglador::casa_diagnostico,
+            arreglador::casa_reparar,
             chequeo::casa_tiempos, chequeo::casa_caida, chequeo::memoria_ahora, chequeo::aliviar_memoria, limpiar::casas_huerfanas, limpiar::huerfana_papelera, ventana_progreso, pantalla_ocupada,
             extra::casa_cambios,
             casas::casa_ajustes,

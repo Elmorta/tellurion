@@ -10,6 +10,13 @@
 - Cada uno se busca en Modrinth para tu versión y tu loader y se agrega solo, con lo que necesita.
 - El resultado va renglón por renglón: agregado, dudoso (con un selector para elegir otro) o sin agregar (no existe, o no tiene versión para tu loader: te dice para cuáles sí hay). Los conflictos se marcan en el renglón.
 - Listas largas: busca de a 4 a la vez, respeta el límite de Modrinth y muestra una barra de progreso. Hasta 300 mods por lista.
+- Al terminar, un chequeo previo: mods que son solo de servidor, conflictos, versiones de prueba y memoria para tantos mods.
+
+**Nuevo: el arreglador de tus mundos**
+- En el panel de cada mundo propio hay un botón **Arreglar**, y se abre solo cuando el juego no abre o se cae.
+- Revisa los mods sin abrir el juego: dependencias que faltan, mods repetidos, mods de otro loader o de otra versión de Minecraft, mods solo de servidor, conflictos que declara Modrinth, archivos rotos, el Java elegido a mano y la memoria para tantos mods.
+- Lee el último crash-report o latest.log (NeoForge, Fabric y Mixin) y ofrece actualizar o desactivar el mod culpable.
+- Cada arreglo dice qué hace en palabras simples. Antes de tocar nada guarda cómo estaban los mods (**Volver como estaba**), y nunca borra: lo que saca va a la carpeta `mods-desactivados`.
 
 ## Tellurion 0.4.0 — creador de modpacks (pre-release)
 **Antes de instalar**

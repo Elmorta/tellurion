@@ -122,9 +122,12 @@ function terminado(id,r,h){
   if(h.state==='building'){h.paso=null;h.esperando=false;
     if(r.codigo===0){h.callado=false}
     else{h.callado=true;h.ver=verTxt(h.casa);toast('La casa quedó sin terminar. Tocala para ver qué pasó.',5200)}}
+  else if(r.accion==='jugar'&&r.codigo!==0&&window.TEL_ARREGLAR&&h.casa&&h.casa.tipo)window.TEL_ARREGLAR(h,{desde:r.t0});   // Tellurion: no abrió, se arregla
   else if(r.accion==='jugar'&&r.codigo!==0&&!(REAL.obra&&panel===REAL.obra.el))abrirObra(h);
   // ¿se cayó? busca un crash-report (o el hs_err de Java) nuevo desde que arrancó esta vuelta
   if(r.accion==='jugar'&&r.t0)TH.invoke('casa_caida',{id,desde:r.t0}).then(k=>{if(!k)return;r.caida=k;
+    // Tellurion: en un mundo propio, si se cayó el juego, se abre solo el arreglador con lo que encontró
+    if(window.TEL_ARREGLAR&&h.casa&&h.casa.tipo&&k.tipo==='crash'){window.TEL_ARREGLAR(h,{desde:r.t0,caida:k});return}
     if(REAL.obra&&REAL.obra.h===h&&panel===REAL.obra.el)REAL.obra.render();else abrirObra(h)}).catch(()=>{});
   setTimeout(()=>pingCasa(h),1500)}
 
@@ -226,7 +229,7 @@ function abrirObra(h){const el=openPanel('','','house');const o={el,h};REAL.obra
     if(!r.activo){
       const msg=r.codigo===0?(r.accion==='jugar'?`Cerraste el juego. Todo en orden.${r.seg>=60?` Jugaste ${durTxt(r.seg)}.`:''}`:'Casa lista. Tocá el cartel para entrar.'):(SALIDA[r.codigo]||'No se pudo terminar. Lo que pasó está arriba; el registro completo queda en la carpeta de la casa.');
       const k=r.caida;if(!k)s+=`<div class="th-sale">${esc(msg)}</div>`;
-      else s+=`<div class="th-caida"><p class="tiny" style="opacity:.8">El juego se cayó. Esto es lo que encontré:</p><p class="lead">${esc(k.que)}</p>${k.mods&&k.mods.length?`<p>Parece que lo tiró: <b>${k.mods.map(esc).join(', ')}</b>.</p>`:''}<p class="tiny">${esc(CONSEJO[k.tipo]||'')}</p><div class="row">${k.ruta?'<button class="x" id="cinf">Ver el informe</button>':''}<button class="x" id="ccop">Copiar para mandar</button>${k.tipo==='memoria'?'<button class="x" id="cmem">Ajustes de la casa</button>':''}</div></div>`}
+      else s+=`<div class="th-caida"><p class="tiny" style="opacity:.8">El juego se cayó. Esto es lo que encontré:</p><p class="lead">${esc(k.que)}</p>${k.mods&&k.mods.length?`<p>Parece que lo tiró: <b>${k.mods.map(esc).join(', ')}</b>.</p>`:''}<p class="tiny">${esc(CONSEJO[k.tipo]||'')}</p><div class="row">${k.ruta?'<button class="x" id="cinf">Ver el informe</button>':''}<button class="x" id="ccop">Copiar para mandar</button>${window.TEL_ARREGLAR&&h.casa&&h.casa.tipo?'<button class="btn lamp" id="carr">Arreglar</button>':''}${k.tipo==='memoria'?'<button class="x" id="cmem">Ajustes de la casa</button>':''}</div></div>`}
     const R=o.reg,conReg=r.accion==='jugar'&&!!h.casa.carpetaJuego;
     if(conReg)s+=`<div class="th-regbar"><button class="x" id="regv">${R.on?'Esconder el registro':'Ver el registro del juego'}</button>${R.on?'<button class="x" id="regc">Copiar</button><button class="x" id="regf">Abrir la carpeta</button>':''}</div>${R.on?'<div id="regslot"></div>':''}`;
     s+=`<div class="foot">${r.activo?`<button class="x" id="cortar">${Date.now()-(r.cortarT||0)<3500?(r.jugando?'¿Cerrar el juego? Tocá de nuevo':'¿Seguro? Tocá de nuevo'):'Cortar'}</button>`+'<button class="x" data-close>Seguir en el fondo</button>':`<button class="btn" data-close>Listo</button>${r.codigo!==0?'<button class="x" id="reg">Abrir la carpeta de la casa</button><button class="x" id="otra">Probar de nuevo</button>':''}`}</div>`;
@@ -240,6 +243,7 @@ function abrirObra(h){const el=openPanel('','','house');const o={el,h};REAL.obra
     const ri=el.querySelector('#resp');if(ri){if(foco!=null)ri.value=foco;if(!COARSE)ri.focus();ri.onkeydown=e=>{if(e.key==='Enter')responder(ri.value)}}
     on('#mandar',()=>responder(ri.value));
     on('#cinf',()=>TH.invoke('abrir_carpeta',{ruta:r.caida.ruta}).catch(e=>toast(String(e))));
+    on('#carr',()=>window.TEL_ARREGLAR(h,{desde:r.t0,caida:r.caida}));
     on('#ccop',()=>{const k=r.caida,nl=String.fromCharCode(10);const t=`Se me cayó el juego en ${h.name}.${nl}${k.que}${k.mods&&k.mods.length?nl+'Parece que lo tiró: '+k.mods.join(', ')+'.':''}${nl}(Treehouse ${REAL.ver||'?'}, ${new Date().toLocaleString('es-AR',{hour12:false})})`;
       navigator.clipboard.writeText(t).then(()=>toast('Copiado. Pegáselo al dueño de la casa.'),()=>toast('No pude copiar; abrí el informe y mandalo.'))});
     on('#cmem',()=>{closePanel(true);openHouse(h);setTimeout(()=>{const b=panel&&panel.querySelector('#cfg');if(b)b.click()},60)});on('#vacio',()=>responder(''));

@@ -13,7 +13,7 @@ fn ms(p: &Path) -> u64 {
     p.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-fn juego(id: &str) -> Result<PathBuf, String> {
+pub(crate) fn juego(id: &str) -> Result<PathBuf, String> {
     juego_de(id).filter(|p| p.exists()).ok_or_else(|| "Esta casa todavía no tiene la carpeta del juego: subí a jugar una vez.".into())
 }
 
@@ -124,7 +124,7 @@ pub fn foto_copiar(id: String, archivo: String) -> Result<(), String> {
 
 /* ---------------------------------------------------- texturas y shaders --- */
 
-fn leer_zip_txt(zip: &mut zip::ZipArchive<std::fs::File>, nombre: &str) -> Option<String> {
+pub(crate) fn leer_zip_txt(zip: &mut zip::ZipArchive<std::fs::File>, nombre: &str) -> Option<String> {
     let mut f = zip.by_name(nombre).ok()?;
     let mut s = String::new();
     f.read_to_string(&mut s).ok()?;
@@ -391,7 +391,7 @@ pub fn copiar_carpeta(de: &Path, a: &Path) -> Result<u64, String> {
 
 /* ------------------------------------------------------ mods y versiones --- */
 
-fn valor_toml(t: &str, clave: &str) -> Option<String> {
+pub(crate) fn valor_toml(t: &str, clave: &str) -> Option<String> {
     t.lines().map(str::trim).find_map(|l| {
         let r = l.strip_prefix(clave)?.trim_start();
         let r = r.strip_prefix('=')?.trim();
@@ -428,7 +428,7 @@ pub fn datos_mod(ruta: &Path) -> (String, String) {
     (String::new(), String::new())
 }
 
-fn jars(dir: &Path) -> Vec<PathBuf> {
+pub(crate) fn jars(dir: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()

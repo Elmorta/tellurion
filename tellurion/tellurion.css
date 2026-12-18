@@ -287,3 +287,12 @@ body.gui-mc .cr-barra.sin i{background:var(--mc-xp-lleno) 0 0/100% 100%;opacity:
 .cr-ic.ic-check{--ic:url(tellurion/iconos/check.svg);color:#55ff55}
 .cr-ic.ic-warning-diamond{--ic:url(tellurion/iconos/warning-diamond.svg);color:#ffff55}
 .cr-ic.ic-close{--ic:url(tellurion/iconos/close.svg);color:#ff5555}
+/* el arreglador (0.5.0): mismo panel centrado que el creador, la lista como el resultado de "Pegar lista de mods" */
+body.tellurion .panel.arreglador{left:0;right:0;margin:0 auto;width:min(860px,calc(100vw - 32px))}
+.ar{display:flex;flex-direction:column;gap:8px}.ar .lead{margin:0}
+.ar .cr-pres{flex:none;max-height:calc(100dvh - 360px)}
+.ar .cr-pr{grid-template-columns:16px minmax(0,1fr) minmax(0,max-content)}
+.ar .cr-pr small{white-space:normal}
+.ar-si{display:flex;align-items:center;gap:6px;color:#e0e0e0;font-size:13px;white-space:nowrap}
+.ar-hechos{margin:0;padding-left:18px;color:#404040}
+.cr-chequeo{display:flex;flex-direction:column;gap:4px}.cr-chequeo .mp-aviso{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cr-chequeo .lbl{margin:0}

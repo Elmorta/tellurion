@@ -306,7 +306,7 @@ async function agregar(p, tipo, por = null, callado = false) {
   const ya2 = st.items.get(id); if (ya2) { if (por) ya2.por.add(por); else ya2.propio = true; return true; }
   if (!vs.length) { if (!por && !callado) st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no tiene versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}.`}); return false; }
   const v = vs.find(x => x.version_type === 'release') || vs[0];
-  const it = {id, slug: p.slug, t: p.title, icono: p.icon_url, tipo, vs, v: v.id, por: new Set(por ? [por] : []), propio: !por};
+  const it = {id, slug: p.slug, t: p.title, icono: p.icon_url, cs: p.client_side, tipo, vs, v: v.id, por: new Set(por ? [por] : []), propio: !por};
   st.items.set(id, it); await dependencias(it); return true;
 }
 async function dependencias(it) {
@@ -459,6 +459,7 @@ function pegaHtml() {
   const n = P.filas.length, p = n ? P.hechos / n : 1;
   s += `<div class="cr-barra" role="progressbar" aria-label="Mods buscados" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${P.hechos}"><i style="width:${p * 100}%;background-size:${p ? 100 / p : 100}% 100%"></i></div>
     <p class="mp-nota cr-presumen" aria-live="polite">${esc(resumenPega())}${P.recortada ? ` Pegaste más de ${MAX_LISTA}: busqué los primeros ${MAX_LISTA}.` : ''}</p>
+    ${!P.corriendo && P.chequeo ? `<div class="cr-chequeo" role="status"><span class="lbl">Chequeo previo</span>${P.chequeo.map((c, i) => `<p class="mp-aviso${c.mal ? ' mal' : ''}">${c.html}${c.boton ? ` <button type="button" class="btn" data-chq="${i}">${esc(c.boton)}</button>` : ''}</p>`).join('')}</div>` : ''}
     <div class="cr-pres" role="list" aria-label="Resultado de la lista" tabindex="-1">${P.filas.map(filaPega).join('')}</div>
     <div class="mp-fila"><button type="button" class="btn lamp" id="cr-pok">${P.corriendo ? 'Seguir eligiendo' : 'Listo'}</button><button type="button" class="btn" id="cr-potra">Pegar otra lista</button></div></div>`;
   return s;
@@ -498,6 +499,27 @@ function conectarPega() {
   z.querySelector('#cr-pok').onclick = cerrarPega;
   z.querySelector('#cr-potra').onclick = () => { P.run++; P.corriendo = false; P.filas = null; P.txt = ''; pintar(); z.querySelector('#cr-pt')?.focus(); };
   conectarFilasPega(z.querySelector('.cr-pres'));
+  z.querySelectorAll('[data-chq]').forEach(b => b.onclick = () => {
+    const c = P.chequeo[+b.dataset.chq]; if (!c) return;
+    if (c.quitar) { c.quitar.forEach(id => { quitar(id); P.filas.forEach(r => { if (r.id === id) { r.id = null; r.st = 'skip'; } }); }); anunciar(`Saqué ${c.quitar.length === 1 ? 'el mod de servidor' : 'los mods de servidor'}.`); }
+    if (c.ram) { st.ram = c.ram; anunciar(`La memoria quedó en ${c.ram} GB.`); }
+    marcarChoques(); P.chequeo = chequeoPrevio(); pintar(); pintarLado();
+  });
+}
+// después de pegar una lista: lo que el arreglador miraría en un mundo ya creado, antes de crearlo
+function chequeoPrevio() {
+  const L = [...st.items.values()].filter(i => i.tipo === 'mod'), out = [], n = L.length, lista = l => l.slice(0, 4).map(i => `<b>${esc(i.t)}</b>`).join(', ') + (l.length > 4 ? ` y ${l.length - 4} más` : '');
+  const serv = L.filter(i => i.cs === 'unsupported');
+  if (serv.length) out.push({html: `${lista(serv)} ${serv.length === 1 ? 'es' : 'son'} solo para servidores: en tu juego no hacen nada.`, quitar: serv.map(i => i.id), boton: serv.length === 1 ? 'Sacarlo' : 'Sacarlos'});
+  const peleas = conflictos();
+  if (peleas.length) out.push({mal: true, html: `${peleas.length === 1 ? 'Hay un conflicto' : `Hay ${peleas.length} conflictos`}: están marcados en rojo en la lista. Quitá uno de cada par antes de crear.`});
+  const beta = L.filter(i => { const t = versionDe(i)?.version_type; return t && t !== 'release'; });
+  if (beta.length) out.push({html: `${lista(beta)} ${beta.length === 1 ? 'viene' : 'vienen'} en versión de prueba porque no hay una estable para ${esc(LOADER[st.cg])} ${esc(st.mc)}: pueden fallar más.`});
+  const pide = Math.min(12, Math.max(3, Math.ceil(2.5 + n * 0.025)));
+  if (n >= 20 && pide > st.ramMax) out.push({mal: true, html: `Con ${n} mods conviene darle ${pide} GB de memoria y a tu compu le sobran ${st.ramMax}. Puede andar a tirones: sacá los que no uses.`});
+  else if (n >= 20 && st.ram && st.ram < pide) out.push({html: `Le diste ${st.ram} GB de memoria y con ${n} mods conviene ${pide}.`, ram: pide, boton: `Subir a ${pide} GB`});
+  if (!out.length) out.push({html: 'Todo en orden: sin conflictos, sin mods de servidor y con memoria suficiente. Las dependencias ya se sumaron solas.'});
+  return out;
 }
 function conectarFilasPega(caja) { caja?.querySelectorAll('[data-pk]').forEach(s => s.onchange = () => elegirCand(+s.dataset.pk, s.value)); }
 function cerrarPega() { st.pega = null; pintar(); z.querySelector('#cr-q')?.focus(); buscar(true); }
@@ -531,7 +553,7 @@ async function correrLista() {
   };
   try { await Promise.all(Array.from({length: Math.min(A_LA_VEZ, L.length)}, uno)); } finally { st.ocupado--; }
   if (run !== P.run || !vivo()) return pedirLado();
-  P.corriendo = false; marcarChoques(); P.filas.forEach((_, k) => pintarFila(k)); pintarProg(); pintarLado();
+  P.corriendo = false; marcarChoques(); P.chequeo = chequeoPrevio(); pintar(); pintarLado();
   anunciar('Terminé la lista: ' + resumenPega());
 }
 const claves = h => { const m = Lx().mkey, t = m(h.title); return [t, m(h.slug), t.replace(/^the/, ''), t.replace(/api$/, ''), m(h.title.replace(/\s*[([].*?[)\]]\s*/g, ' '))]; };

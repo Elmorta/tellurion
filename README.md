@@ -11,6 +11,7 @@ Tus mundos están en la estantería de un taller de relojero. Elegís uno, tocá
 ## Qué hace
 - **Crear un mundo** con o sin mods, eligiendo el cargador y el bioma de tapa.
 - **Armar tu propio modpack** en dos pasos: lo básico (nombre, ícono, versión, loader) y el contenido de Modrinth (mods, resource packs, shaders y datapacks), con dependencias automáticas, aviso de conflictos y packs listos para novatos. También podés **pegar una lista de mods** (nombres, links o .jar) y los busca y agrega solos.
+- **Arreglador**: si un mundo no abre, revisa los mods (dependencias, repetidos, otra versión o loader, conflictos, archivos rotos, Java y memoria), lee el último error y lo arregla con un clic; antes guarda cómo estaba y no borra nada.
 - **Instalar un modpack de Modrinth** buscándolo por nombre, o **importar** uno de CurseForge, Prism o un `.mrpack`.
 - **Entrar al servidor de un amigo** pegando el link que te pasa el dueño: Tellurion baja los mismos mods que tiene el servidor y te avisa cuando cambian.
 - **Mods del mundo**: ver, agregar y sacar mods de cada mundo.
