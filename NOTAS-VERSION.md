@@ -16,6 +16,7 @@
 - En el panel de cada mundo propio hay un botón **Arreglar**, y se abre solo cuando el juego no abre o se cae.
 - Revisa los mods sin abrir el juego: dependencias que faltan, mods repetidos, mods de otro loader o de otra versión de Minecraft, mods solo de servidor, conflictos que declara Modrinth, archivos rotos, el Java elegido a mano y la memoria para tantos mods.
 - Lee el último crash-report o latest.log (NeoForge, Fabric y Mixin) y ofrece actualizar o desactivar el mod culpable.
+- Si el juego no abre, ya no se reabre solo una y otra vez: a lo sumo un reintento (ninguno si el error nombra a un mod) y después se abre el arreglador con el culpable. En Fabric, el error se ve en el arreglador en vez de en una ventana que dejaba el juego colgado.
 - Cada arreglo dice qué hace en palabras simples. Antes de tocar nada guarda cómo estaban los mods (**Volver como estaba**), y nunca borra: lo que saca va a la carpeta `mods-desactivados`.
 
 ## Tellurion 0.4.0 — creador de modpacks (pre-release)

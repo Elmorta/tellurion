@@ -328,6 +328,8 @@ if ($config.PSObject.Properties['ramGB']) { $ramOverrideGB = [int]$config.ramGB 
 $yaOfrecioRam = $false
 $yaOfrecioShaders = $false
 $yaProboSinExtras = $false
+$relanzadosPorCaida = 0
+$conArreglador = $env:TREEHOUSE_ARREGLADOR -eq '1'
 $yaCorrioArreglador = $false
 $reintentosBase = 0
 $terminoBien = $false
@@ -394,6 +396,18 @@ while ($true) {
     $cuando = switch ($resultado.Momento) { 'abrir' { 'mientras abría' } 'entrar' { 'al entrar al servidor' } default { 'mientras jugabas' } }
     Falla "El juego se cerró por un error $cuando. $($analisis.Mensaje)"
     Escribir-Log "Tipo de problema: $($analisis.Tipo). Causa: $($resultado.Causa)"
+    # Tellurion trae su propio arreglador (en la app): en un mundo propio el
+    # motor no reabre el juego en loop. A lo sumo un reintento solo, y ninguno
+    # si el error ya nombra a un mod (reabrir no lo arregla); después termina y
+    # la app abre el arreglador con el culpable.
+    if ($conArreglador -and $esLocal) {
+        $esDeMods = $analisis.Tipo -in @('FALTA_MOD', 'CARGA_MODS', 'MODS_INCOMPATIBLES', 'MOD_IDENTIFICADO', 'VERSION_INCOMPATIBLE')
+        if ($relanzadosPorCaida -ge 1 -or $esDeMods -or $resultado.Momento -eq 'jugando' -or $analisis.Tipo -in @('RAM', 'JVM')) {
+            Info 'Abro el arreglador para ver qué mod falla.'
+            break
+        }
+        $relanzadosPorCaida++
+    }
 
     if (-not $yaProboSinExtras -and $estadoGraficos.ModsExtra -gt 0 -and $analisis.Tipo -ne 'RAM' -and
         ($resultado.Momento -ne 'jugando' -or [string]$resultado.Causa -match '(?i)distant ?horizons|customskinloader|\bdh\b')) {
@@ -454,6 +468,7 @@ while ($true) {
         else { Info 'Si vuelve a pasar, avisale al dueño y pasale el registro de la casa (no tiene tu clave).' }
         break
     }
+    if ($conArreglador -and $esLocal) { break }   # lo arregla la app, sin abrir y cerrar el juego
     $yaCorrioArreglador = $true
     if ($esLocal) {
         # sin dueño: el arreglador saca el culpable de la casa y le avisa al taller

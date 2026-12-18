@@ -231,6 +231,8 @@ fn arrancar(app: &AppHandle, corriendo: &Arc<Mutex<HashMap<String, (Child, Optio
         .arg(dir.join("casa.ps1"))
         .args(["-Accion", accion]);
     cmd.args(extra);
+    // Tellurion arregla los mundos propios desde la app (arreglador.rs): el motor no reabre el juego en loop
+    if cfg!(tellurion) { cmd.env("TREEHOUSE_ARREGLADOR", "1"); }
     for k in ["TREEHOUSE_MC_TOKEN", "TREEHOUSE_MC_UUID", "TREEHOUSE_MC_NOMBRE", "TREEHOUSE_ENLACE"] {
         cmd.env_remove(k);
     }

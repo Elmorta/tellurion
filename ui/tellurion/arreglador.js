@@ -69,7 +69,7 @@ function pintarBoton(z) { const b = z.querySelector('#ar-ok'), n = elegidos.filt
 async function arreglar() {
   const r = B().RUN?.[h.casa.id];
   if (r && r.activo) return B().toast('El juego de este mundo está abierto o instalando: cerralo y probá de nuevo.', 6000);
-  const A = (D.problemas || []).flatMap((p, k) => elegidos[k] >= 0 ? [{...p.arreglos[elegidos[k]], texto: `${p.titulo}: ${p.arreglos[elegidos[k]].texto.toLowerCase()}`}] : []);
+  const A = (D.problemas || []).flatMap((p, k) => elegidos[k] >= 0 ? [{...p.arreglos[elegidos[k]], texto: `${p.titulo}: ${p.arreglos[elegidos[k]].texto.replace(/^\S+/, w => w.toLowerCase())}`}] : []);
   // dos arreglos sobre el mismo archivo (p. ej. un culpable del crash que además es de otra versión): va el primero
   const vistos = new Set(), lista = A.filter(a => { const k = a.viejo || a.archivo; if (!k) return true; if (vistos.has(k)) return false; vistos.add(k); return true; });
   ocupado = true; pintar();

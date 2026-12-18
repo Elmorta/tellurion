@@ -26,14 +26,19 @@ fn loaders_ok(cargador: &str, mc: &str) -> Vec<&'static str> {
 }
 
 /// El id que el jar dice de sí mismo (mods.toml / fabric.mod.json / quilt.mod.json).
-fn modid(ruta: &Path) -> Option<String> {
+fn modid(ruta: &Path) -> Option<String> { datos_mod(ruta, false) }
+/// el nombre que el mod dice tener (para los que no están en Modrinth)
+fn nombre_mod(ruta: &Path) -> Option<String> { datos_mod(ruta, true).filter(|n| !n.trim().is_empty()) }
+
+fn datos_mod(ruta: &Path, nombre: bool) -> Option<String> {
     let mut z = std::fs::File::open(ruta).ok().and_then(|f| zip::ZipArchive::new(f).ok())?;
     for t in ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"] {
-        if let Some(x) = extra::leer_zip_txt(&mut z, t) { return extra::valor_toml(&x, "modId") }
+        if let Some(x) = extra::leer_zip_txt(&mut z, t) { return extra::valor_toml(&x, if nombre { "displayName" } else { "modId" }) }
     }
     for j in ["fabric.mod.json", "quilt.mod.json"] {
         if let Some(x) = extra::leer_zip_txt(&mut z, j) {
             let v: Value = serde_json::from_str(x.trim_start_matches('\u{feff}')).unwrap_or(json!({}));
+            if nombre { return v["name"].as_str().or(v["quilt_loader"]["metadata"]["name"].as_str()).map(String::from) }
             return v["id"].as_str().or(v["quilt_loader"]["id"].as_str()).map(String::from);
         }
     }
@@ -116,7 +121,7 @@ fn culpables_log(juego: &Path, desde: SystemTime) -> (Option<String>, Vec<String
             // NeoForge: "Mod X failed to load correctly" / "Mod file ... failed"
             if let Some(i) = l.find("Failed to create mod instance. ModID: ") { hubo = true; poner(l[i + 38..].split([',', ' ']).next().unwrap_or("")) }
         }
-        if hubo && que.is_none() { que = Some(if txt.contains("' (") && (txt.contains("requires") || txt.contains("necesita")) { "Se cayó al abrir: faltan mods que otros necesitan.".into() } else { "Se cayó al abrir, cargando los mods.".into() }); cuando = Some(t) }
+        if hubo && que.is_none() { que = Some(if txt.contains("' (") && (txt.contains("requires") || txt.contains("necesita")) { "Se cayó al abrir: a un mod le falta otro mod, o pide otra versión.".into() } else { "Se cayó al abrir, cargando los mods.".into() }); cuando = Some(t) }
     }
     ids.truncate(4);
     (que, ids, cuando)
@@ -265,7 +270,7 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
     let ult = extra::casa_historial(id.clone()).as_array().and_then(|l| l.iter().find(|f| f["texto"] == "Arreglado").and_then(|f| f["ts"].as_u64())).unwrap_or(0);
     let ult_t = SystemTime::UNIX_EPOCH + Duration::from_millis(ult);
     let (que, ids, cuando) = culpables_log(&juego, desde_t.max(semana).max(ult_t));
-    let por_deps = que.as_deref().map(|q| q.contains("faltan mods")).unwrap_or(false) && out.iter().any(|p| p["tipo"] == "dependencia");
+    let por_deps = que.as_deref().map(|q| q.contains("le falta otro mod")).unwrap_or(false) && out.iter().any(|p| p["tipo"] == "dependencia");
     if por_deps {
         out.push(problema("crash", "aviso", "La última vez no abrió".into(), format!("{} El registro del juego nombra a {}: con las dependencias de arriba se arregla.", que.clone().unwrap_or_default(), ids.join(", ")), vec![]));
     }
@@ -277,7 +282,7 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
             let a = nombre_de(p);
             if fuera.contains(&a) { continue }
             let pv = por_jar.iter().find(|(x, _)| *x == a).map(|(_, v)| v.clone());
-            let t = pv.as_ref().map(|v| titulo(v["project_id"].as_str().unwrap_or(""), &a)).unwrap_or_else(|| extra::lindo(&extra::base_mod(&a)));
+            let t = pv.as_ref().map(|v| titulo(v["project_id"].as_str().unwrap_or(""), &a)).unwrap_or_else(|| nombre_mod(p).unwrap_or_else(|| extra::lindo(&extra::base_mod(&a))));
             nombres.push(t.clone());
             if let Some(v) = &pv {
                 if let Some(nv) = mejor_version(v["project_id"].as_str().unwrap_or(""), &lds, &mc) {
@@ -291,7 +296,7 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
         let hace = cuando.and_then(|t| SystemTime::now().duration_since(t).ok()).map(|d| d.as_secs() / 60).unwrap_or(0);
         let cuando_txt = if hace < 60 { format!("hace {} min", hace.max(1)) } else if hace < 1440 { format!("hace {} h", hace / 60) } else { format!("hace {} días", hace / 1440) };
         let det = if nombres.is_empty() { format!("{que} ({cuando_txt}). El informe no nombra a ningún mod en particular: si se repite, revisá los avisos de arriba o volvé a como estaba antes.") }
-            else { format!("{que} ({cuando_txt}). El informe señala a {}. Podés actualizarlo (si hay versión nueva) o desactivarlo.", nombres.join(" y ")) };
+            else { format!("{que} ({cuando_txt}). El informe señala a {}. {}", nombres.join(" y "), if arr.iter().any(|a| a["accion"] == "cambiar") { "Podés actualizarlo o desactivarlo." } else { "No hay una versión que lo arregle: desactivarlo lo saca del juego sin borrarlo." }) };
         out.push(problema("crash", if nombres.is_empty() { "aviso" } else { "mal" }, "La última vez se cayó".into(), det, arr));
     }
 

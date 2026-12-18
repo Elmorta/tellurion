@@ -2147,6 +2147,9 @@ function Armar-ComandoJuego {
     }
     $ramFinalGB = if ($RamOverrideGB -gt 0) { $RamOverrideGB } else { Ajustar-RamAEstaPc -RamPedidaGB ([int]$Manifiesto.ram) }
     if ($ramFinalGB -gt 0) { $jvmArgs = @("-Xmx${ramFinalGB}G") + $jvmArgs }
+    # Tellurion explica el error en su arreglador: sin la ventana de error de Fabric,
+    # que deja el juego abierto esperando a que alguien la cierre
+    if ($env:TREEHOUSE_ARREGLADOR -eq '1') { $jvmArgs = @('-Dfabric.noGui=true') + $jvmArgs }
     if ($Rendimiento) {
         # Salvo los que ya traiga el version.json (dos veces el mismo, o dos
         # recolectores de memoria distintos, y Java no arranca).
