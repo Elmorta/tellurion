@@ -5,6 +5,7 @@ mod actualizar;
 mod cargadores;
 mod casas;
 mod arreglador;
+mod avanzado;
 mod chequeo;
 mod limpiar;
 mod cuentas;
@@ -474,6 +475,15 @@ pub fn run() {
             chequeo::casa_chequeo,
             arreglador::casa_diagnostico,
             arreglador::casa_reparar,
+            avanzado::casa_carpeta_juego,
+            avanzado::casa_configs,
+            avanzado::casa_config_leer,
+            avanzado::casa_config_guardar,
+            cargadores::versiones_todas,
+            importar::importar_detectar,
+            importar::importar_suelto,
+            importar::importar_link,
+            importar::importar_instancia_zip,
             chequeo::casa_tiempos, chequeo::casa_caida, chequeo::memoria_ahora, chequeo::aliviar_memoria, limpiar::casas_huerfanas, limpiar::huerfana_papelera, ventana_progreso, pantalla_ocupada,
             extra::casa_cambios,
             casas::casa_ajustes,

@@ -212,6 +212,11 @@ if ($null -eq $graficos.Rendimiento -or $null -eq $graficos.Shaders) {
 }
 
 $carpetaJuego = Join-Path $env:APPDATA ".minecraft-$($manifiesto.carpeta)"
+# Tellurion deja elegir otra carpeta para el juego (Opciones avanzadas del mundo); nunca una de red
+$cfgAvanzado = Leer-ConfigCruda
+if ($cfgAvanzado -and $cfgAvanzado.PSObject.Properties['carpetaJuego'] -and [string]$cfgAvanzado.carpetaJuego -and -not ([string]$cfgAvanzado.carpetaJuego).StartsWith('\\')) {
+    $carpetaJuego = [string]$cfgAvanzado.carpetaJuego
+}
 New-Item -ItemType Directory -Path $carpetaJuego -Force | Out-Null
 Enviar-Treehouse @{ t = 'carpeta'; ruta = $carpetaJuego }
 # si el juego de este mundo ya está abierto no se abre otro: se pregunta con botones (en la app no hay consola)
@@ -368,6 +373,15 @@ while ($true) {
     }
 
     $comando = Armar-ComandoJuego -Manifiesto $manifiesto -JsonPadre $jsonPadre -CarpetaJuego $carpetaJuego -NombreJugador $nombreJugador -RamOverrideGB $ramOverrideGB -Rendimiento:([bool]$graficos.Rendimiento)
+    # argumentos propios del mundo (Opciones avanzadas): se suman al final, así pisan a los de Tellurion
+    if ($cfgAvanzado) {
+        $partir = { param($t) @([regex]::Matches([string]$t, '"([^"]*)"|(\S+)') | ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } }) }
+        if ($cfgAvanzado.PSObject.Properties['jvmArgs'] -and [string]$cfgAvanzado.jvmArgs) { $comando.JvmArgs = @($comando.JvmArgs) + @(& $partir $cfgAvanzado.jvmArgs) }
+        if ($cfgAvanzado.PSObject.Properties['gameArgs'] -and [string]$cfgAvanzado.gameArgs) { $comando.GameArgs = @($comando.GameArgs) + @(& $partir $cfgAvanzado.gameArgs) }
+        if ($cfgAvanzado.PSObject.Properties['ancho'] -and [int]$cfgAvanzado.ancho -gt 0 -and [int]$cfgAvanzado.alto -gt 0) {
+            $comando.GameArgs = @($comando.GameArgs) + @('--width', [string][int]$cfgAvanzado.ancho, '--height', [string][int]$cfgAvanzado.alto)
+        }
+    }
     $resultado = Abrir-Juego -JavaExe $javaExe -Comando $comando -CarpetaJuego $carpetaJuego -EntrarA $entrarA `
         -EnlaceFtp $(if ($esLocal) { '' } else { $enlaceFtp }) -FirmaPack $firmaPack -ModsApartados $modsApartados -ArreglarModsSolo:(-not $esLocal) -Reconectar `
         -ApartadosPorServidor @(Obtener-ModsExcluidos (Leer-ConfigCruda) | Where-Object { Es-ApartadoPorServidor $_ }) `

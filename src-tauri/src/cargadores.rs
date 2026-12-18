@@ -35,6 +35,13 @@ pub fn versiones_minecraft() -> Result<Vec<String>, String> {
     Ok(v["versions"].as_array().into_iter().flatten().filter(|x| x["type"] == "release").filter_map(|x| x["id"].as_str().map(String::from)).collect())
 }
 
+/// Todas las versiones (snapshots y viejas incluidas) con su tipo, para el filtro del creador.
+#[tauri::command(async)]
+pub fn versiones_todas() -> Result<Value, String> {
+    let v: Value = serde_json::from_str(&red::texto("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")?).map_err(|e| e.to_string())?;
+    Ok(json!(v["versions"].as_array().into_iter().flatten().map(|x| json!({"id": x["id"], "tipo": x["type"]})).collect::<Vec<_>>()))
+}
+
 /// La versión del cargador que va con ese Minecraft (la última estable).
 pub fn ultima_version(cargador: &str, mc: &str) -> Result<String, String> {
     match cargador {

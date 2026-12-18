@@ -91,7 +91,7 @@ function pintar() {
 }
 
 function paso1() {
-  const vs = st.vers || [], c = (st.cargs || []).find(x => x.id === st.cg);
+  const vs = verLista(), c = (st.cargs || []).find(x => x.id === st.cg);
   const ico = ITEMS.map((n, i) => `<button type="button" role="radio" class="cr-slot" data-ico="${n}" aria-checked="${st.icono === n}" tabindex="${st.icono === n ? 0 : -1}" aria-label="${n.replace(/_0+$/, '').replace(/_/g, ' ')}">${iconos[n] ? `<img src="${iconos[n]}" alt="">` : ''}</button>`).join('');
   const lds = ['vanilla', ...(st.cargs || []).map(x => x.id)];
   return `<div class="cr-paso1">
@@ -99,7 +99,9 @@ function paso1() {
     <span class="lbl" id="cr-ico-l">Ícono</span>
     ${iconos._ok ? `<div class="cr-iconos" role="radiogroup" aria-labelledby="cr-ico-l">${ico}</div>` : '<p class="mp-nota">Los íconos salen del Minecraft que Tellurion baja solo: aparecen cuando termine.</p>'}
     <label class="lbl" for="cr-mc">Versión de Minecraft</label>
-    <select class="in" id="cr-mc">${vs.length ? vs.map(v => `<option${v === st.mc ? ' selected' : ''}>${esc(v)}</option>`).join('') : '<option>Buscando versiones (hace falta internet)…</option>'}</select>
+    <div class="mp-fila cr-mcf"><select class="in" id="cr-mc">${vs.length ? vs.map(v => `<option${v === st.mc ? ' selected' : ''}>${esc(v)}</option>`).join('') : '<option>Buscando versiones (hace falta internet)…</option>'}</select>
+      <select id="cr-mcfiltro" aria-label="Qué versiones mostrar">${[['estables', 'Estables'], ['snapshots', 'Con snapshots'], ['todas', 'Todas, también las viejas']].map(([k, t]) => `<option value="${k}"${(st.verFiltro || 'estables') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${st.verFiltro && st.verFiltro !== 'estables' ? '<p class="mp-nota">Las snapshots son versiones de prueba de Mojang y las muy viejas pueden no abrir: casi ningún mod anda con ellas.</p>' : ''}
     <span class="lbl" id="cr-cg-l">Tipo de mundo</span>
     <div class="row cr-cgs" role="radiogroup" aria-labelledby="cr-cg-l">${st.cargs ? lds.map(id => `<button type="button" role="radio" class="btn ${st.cg === id ? 'lamp' : ''}" data-cg="${id}" aria-checked="${st.cg === id}" tabindex="${st.cg === id ? 0 : -1}">${LOADER[id]}</button>`).join('') : '<span class="mp-nota">Buscando qué hay para esta versión…</span>'}</div>
     <p class="mp-nota">${esc(AYUDA[st.cg])}${c ? ` Versión de ${esc(LOADER[st.cg])}: <b>${esc(c.version)}</b>, la recomendada (se elige sola).` : ''}</p>
@@ -116,6 +118,13 @@ function paso1() {
   </div>`;
 }
 
+// las versiones según el filtro (las snapshots y las viejas se piden una sola vez)
+function verLista() {
+  const f = st.verFiltro || 'estables';
+  if (f === 'estables' || !st.versTodas) return st.vers || [];
+  return st.versTodas.filter(v => v.tipo === 'release' || v.tipo === 'snapshot' || f === 'todas').map(v => v.id);
+}
+
 function paso2() {
   if (st.pega) return pegaHtml();
   return `<div class="cr-tabs cr-tipos" role="tablist" aria-label="Qué buscar">${TIPOS.map(([k, t]) => `<button type="button" role="tab" class="cr-tab" data-tipo="${k}" aria-selected="${st.tab === k}" tabindex="${st.tab === k ? 0 : -1}">${t}</button>`).join('')}</div>
@@ -123,7 +132,8 @@ function paso2() {
       <p class="mp-nota">Mods muy usados para empezar (más FPS, luces y sombras, recetas y minimapa). Después sacás lo que no quieras.</p></div>
     <div class="mp-fila cr-filtros"><input class="cr-buscar" id="cr-q" type="search" placeholder="Buscar ${TIPOS.find(x => x[0] === st.tab)[1].toLowerCase()} en Modrinth" aria-label="Buscar" value="${esc(st.q)}" autocomplete="off">
       <select id="cr-cat" aria-label="Categoría">${opciones(CATS[st.tab], st.cat)}</select><select id="cr-ord" aria-label="Ordenar">${opciones(ORDEN, st.ord)}</select></div>
-    <p class="mp-nota">${esc(NOTA[st.tab])} Solo aparece lo que anda con <b>${esc(LOADER[st.cg])} ${esc(st.mc)}</b>.</p>
+    <p class="mp-nota">${esc(NOTA[st.tab])} ${st.todo ? `Aparece todo: lo que no dice que ande con <b>${esc(LOADER[st.cg])} ${esc(st.mc)}</b> se puede agregar igual, como no probado.` : `Solo aparece lo que anda con <b>${esc(LOADER[st.cg])} ${esc(st.mc)}</b>.`}
+      <label class="ar-si cr-todo"><input type="checkbox" id="cr-todo"${st.todo ? ' checked' : ''}> Mostrar también lo que no dice que ande</label></p>
     <div class="cr-lista" role="list" aria-label="Resultados" tabindex="-1"><div class="cr-alto"></div></div>`;
 }
 
@@ -134,21 +144,22 @@ function lado() {
   const fila = i => { const auto = !i.propio, por = [...i.por].map(p => st.items.get(p)?.t).filter(Boolean);
     return `<li class="cr-item${auto ? ' auto' : ''}">${i.icono ? `<img src="${esc(i.icono)}" alt="" loading="lazy">` : '<i></i>'}<div><b>${esc(i.t)}</b>
       ${auto ? `<small>Se sumó solo: lo necesita ${esc(por.slice(0, 2).join(' y ') || 'otro')}</small>` : ''}
-      <select class="cr-ver" data-ver="${esc(i.id)}" aria-label="Versión de ${esc(i.t)}">${i.vs.slice(0, 30).map(v => `<option value="${esc(v.id)}"${v.id === i.v ? ' selected' : ''}>${esc(v.version_number)}${v.version_type === 'release' ? '' : v.version_type === 'beta' ? ' (beta)' : ' (alfa)'}</option>`).join('')}</select></div>
-      <button type="button" class="btn cr-quitar" data-quitar="${esc(i.id)}" ${auto ? `disabled title="Lo necesita ${esc(por[0] || 'otro')}: se va solo si quitás ese"` : ''} aria-label="Quitar ${esc(i.t)}">Quitar</button></li>`; };
+      <select class="cr-ver" data-ver="${esc(i.id)}" aria-label="Versión de ${esc(i.t)}">${i.vs.slice(0, i.todas ? 120 : 30).map(v => `<option value="${esc(v.id)}"${v.id === i.v ? ' selected' : ''}>${esc(v.version_number)}${v.version_type === 'release' ? '' : v.version_type === 'beta' ? ' (beta)' : ' (alfa)'}${v.noProbada ? (v.loaders && !v.loaders.some(l => tipos().includes(l)) && i.tipo === 'mod' ? ` (para ${v.loaders.map(l => LOADER[l] || l).join('/')}, no probada)` : ' (no probada)') : ''}</option>`).join('')}${i.todas ? '' : '<option value="__todas">Ver todas las versiones…</option>'}</select>
+      ${versionDe(i)?.noProbada ? '<small class="cr-np">No dice que ande con esta versión: no probada.</small>' : ''}</div>
+      <button type="button" class="btn cr-quitar" data-quitar="${esc(i.id)}" ${auto ? `title="Lo necesita ${esc(por[0] || 'otro')}: si lo sacás, ese puede no abrir"` : ''} aria-label="Quitar ${esc(i.t)}">Quitar</button></li>`; };
   let s = `<div class="cr-tit">${icono ? `<img src="${icono}" alt="">` : ''}<div><b>${esc(C?.nombre || st.nombre || nombreDef())}</b><small>${esc(LOADER[C?.cg || st.cg])} · Minecraft ${esc(C?.mc || st.mc || '…')}</small></div></div>`;
   if (C) return s + progreso(C);   // mientras se crea (y al terminar) el costado es la barra y lo que sigue
   s += `<div class="cr-h3f"><h3 class="cr-h3">Tu modpack</h3><button type="button" class="btn" id="cr-pegar" ${st.cg === 'vanilla' ? 'disabled title="Sin mods no lleva contenido extra"' : 'title="Pegá una lista de nombres o links y los agrego solos"'}>Pegar lista de mods</button></div>`;
   // los problemas arriba de todo, que se vean sin bajar
-  for (const [a, b] of peleas) s += `<p class="mp-aviso mal" role="alert"><b>${esc(a.t)}</b> y <b>${esc(b.t)}</b> no andan juntos: quitá uno de los dos.</p>`;
+  for (const [a, b] of peleas) s += `<p class="mp-aviso mal"><b>${esc(a.t)}</b> y <b>${esc(b.t)}</b> no andan juntos, según Modrinth. Podés quitar uno, o crear igual y probar.</p>`;
   for (const a of st.avisos) s += `<p class="mp-aviso${a.mal ? ' mal' : ''}">${a.html}</p>`;
   if (st.cg === 'vanilla') s += '<p class="mp-nota">Sin mods: el juego como viene.</p>';
   else if (!L.length) s += '<p class="mp-nota">Todavía vacío. En el paso 2 tocá <b>Agregar</b> en lo que quieras, o probá un pack listo. También podés crearlo vacío y sumar mods después.</p>';
   else s += grupos.map(([t, l]) => `<div class="cr-grupo"><span class="lbl">${t} (${l.length})</span><ul>${l.map(fila).join('')}</ul></div>`).join('');
   if (st.ocupado) s += '<p class="mp-nota">Revisando versiones y dependencias…</p>';
   if (L.length) s += `<p class="cr-total">Total: <b>${mb(tam)}</b> · ${L.length} ${L.length === 1 ? 'archivo' : 'archivos'}</p>`;
-  s += `<div class="cr-acciones"><button type="button" class="btn lamp" id="cr-crear" ${!st.vers || peleas.length || st.ocupado ? 'disabled' : ''}>Crear mundo</button>
-    ${peleas.length ? '<p class="mp-nota">Resolvé los conflictos para poder crearlo.</p>' : ''}
+  s += `<div class="cr-acciones"><button type="button" class="btn lamp" id="cr-crear" ${!st.vers || st.ocupado ? 'disabled' : ''}>${peleas.length ? 'Crear igual' : 'Crear mundo'}</button>
+    ${peleas.length ? '<p class="mp-nota">Con conflictos puede no abrir; si pasa, el arreglador te ayuda.</p>' : ''}
     <div class="mp-fila"><button type="button" class="btn" id="cr-exp" title="Guarda la lista en un archivo para compartirla o abrirla en otro launcher" ${st.cg === 'vanilla' || !L.length ? 'disabled' : ''}>Exportar .mrpack</button><button type="button" class="btn" id="cr-imp" title="Crea un mundo con un modpack que ya tengas en un archivo">Importar .mrpack</button></div></div>`;
   return s;
 }
@@ -186,6 +197,9 @@ function conectar() {
     const nom = z.querySelector('#cr-nom'); nom.oninput = () => { st.nombre = nom.value; const b = z.querySelector('.cr-tit b'); if (b) b.textContent = nom.value || nombreDef(); };
     z.querySelectorAll('[data-ico]').forEach(b => b.onclick = () => { st.icono = b.dataset.ico; pintar(); z.querySelector(`[data-ico="${st.icono}"]`)?.focus(); });
     flechas(z.querySelector('.cr-iconos'), '[data-ico]', b => b.click());
+    z.querySelector('#cr-mcfiltro').onchange = async ev => { st.verFiltro = ev.target.value;
+      if (st.verFiltro !== 'estables' && !st.versTodas) { try { st.versTodas = await inv('versiones_todas'); } catch (e) { B().toast('No pude traer la lista completa de versiones.', 5000); } }
+      if (vivo()) pintar(); };
     z.querySelector('#cr-mc').onchange = ev => { st.mc = ev.target.value; st.cargs = null; limpiarSiCambia(); pintar(); pedirVersiones(); };
     z.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { if (st.cg === b.dataset.cg) return; st.cg = b.dataset.cg; limpiarSiCambia(); pintar(); z.querySelector(`[data-cg="${st.cg}"]`)?.focus(); });
     flechas(z.querySelector('.cr-cgs'), '[data-cg]', b => b.click());
@@ -194,7 +208,7 @@ function conectar() {
     z.querySelector('#cr-ram0').onclick = () => { st.ram = 0; r.value = 0; r.oninput(); };
     z.querySelector('#cr-java').onclick = async () => { const j = await inv('elegir', {titulo: 'Elegí java.exe', filtro: 'Java (java.exe;javaw.exe)|java.exe;javaw.exe', carpeta: false}).catch(() => null); if (j) { st.java = String(j); pintar(); } };
     const j0 = z.querySelector('#cr-java0'); if (j0) j0.onclick = () => { st.java = ''; pintar(); };
-    z.querySelectorAll('[data-otro]').forEach(b => b.onclick = () => TH().nuevoMundo(b.dataset.otro));
+    z.querySelectorAll('[data-otro]').forEach(b => b.onclick = () => b.dataset.otro === 'importar' ? (B().closePanel?.(), window.TEL_IMPORTAR([])) : TH().nuevoMundo(b.dataset.otro));
     const sig = z.querySelector('#cr-sig'); if (sig) sig.onclick = () => p2.click();
     return;
   }
@@ -207,6 +221,7 @@ function conectar() {
   q.oninput = () => { st.q = q.value.trim(); if (st.q && st.ord === 'downloads' && !q.dataset.tocado) { /* con texto se ordena por parecido */ st.ord = 'relevance'; z.querySelector('#cr-ord').value = 'relevance'; } ir(); };
   q.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); enfocarFila(0); } };
   z.querySelector('#cr-cat').onchange = e => { st.cat = e.target.value; buscar(true); };
+  z.querySelector('#cr-todo').onchange = e => { st.todo = e.target.checked; pintar(); buscar(true); };
   z.querySelector('#cr-ord').onchange = e => { st.ord = e.target.value; q.dataset.tocado = '1'; buscar(true); };
   const caja = z.querySelector('.cr-lista');
   caja.onscroll = () => requestAnimationFrame(filas);
@@ -222,7 +237,8 @@ function conectarLado() {
   const a = z.querySelector('.cr-lado');
   a.querySelectorAll('[data-close]').forEach(b => b.onclick = () => B().closePanel());
   a.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { const i = st.items.get(b.dataset.quitar); quitar(b.dataset.quitar); anunciar(`Quité ${i?.t || ''}.`); });
-  a.querySelectorAll('[data-ver]').forEach(s => s.onchange = () => cambiarVersion(s.dataset.ver, s.value));
+  a.querySelectorAll('[data-ver]').forEach(s => s.onchange = () => s.value === '__todas' ? todasLasVersiones(s.dataset.ver) : cambiarVersion(s.dataset.ver, s.value));
+  a.querySelectorAll('[data-forzar]').forEach(b => b.onclick = () => forzar(b.dataset.forzar));
   const c = a.querySelector('#cr-crear'); if (c) c.onclick = crear;
   const pg = a.querySelector('#cr-pegar'); if (pg) pg.onclick = abrirPega;
   const x = a.querySelector('#cr-exp'); if (x) x.onclick = exportar;
@@ -242,8 +258,9 @@ function limpiarSiCambia() {
 
 /* --------------------------------------------------------------------------------------------- búsqueda (Modrinth) -- */
 function facetas() {
-  const f = [['project_type:' + st.tab], ['versions:' + st.mc]];
-  if (st.tab === 'mod' || st.tab === 'datapack') f.push(tipos().map(l => 'categories:' + l));
+  const f = [['project_type:' + st.tab]];
+  if (!st.todo) f.push(['versions:' + st.mc]);   // "mostrar también lo que no dice que ande": sin filtro de versión ni de loader
+  if ((st.tab === 'mod' || st.tab === 'datapack') && !st.todo) f.push(tipos().map(l => 'categories:' + l));
   if (st.tab === 'shader') f.push(['categories:iris']);
   if (st.cat) f.push(['categories:' + st.cat]);
   return f;
@@ -275,7 +292,7 @@ function fila(h, i) {
   return `<div class="cr-fila${ya ? ' ya' : ''}" role="listitem" data-i="${i}" style="top:${i * ALTO}px">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<i></i>'}
     <div><b>${esc(h.title)}</b> <span class="cr-autor">de ${esc(h.author)}</span><small>${esc(h.description)}</small>
       <span class="mp-dl">${miles(h.downloads)} descargas · actualizado ${hace(h.date_modified)}${ya ? ' · <b>en tu modpack</b>' : ''}</span></div>
-    <button type="button" class="btn ${ya ? '' : 'lamp'}" data-add="${i}" ${auto ? 'disabled title="Se sumó solo porque otro lo necesita"' : ''} aria-label="${ya ? 'Quitar' : 'Agregar'} ${esc(h.title)}">${ya ? (auto ? 'Incluido' : 'Quitar') : 'Agregar'}</button></div>`;
+    <button type="button" class="btn ${ya ? '' : 'lamp'}" data-add="${i}" ${auto ? 'title="Se sumó solo porque otro lo necesita: si lo sacás, ese puede no abrir"' : ''} aria-label="${ya ? 'Quitar' : 'Agregar'} ${esc(h.title)}">${ya ? (auto ? 'Incluido' : 'Quitar') : 'Agregar'}</button></div>`;
 }
 function enfocarFila(i) {
   const caja = z.querySelector('.cr-lista'); if (!res.hits.length) return; res.foco = i;
@@ -301,10 +318,12 @@ const ocupado = async f => { st.ocupado++; pintarLado(); try { return await f();
 // agrega un proyecto (un hit de la búsqueda o la ficha de /project) y lo que necesita; por = el id de quien lo pide
 async function agregar(p, tipo, por = null, callado = false) {
   const id = p.project_id || p.id, ya = st.items.get(id);
+  if (por && st.fuera?.has(id)) return false;   // la sacó a mano: no vuelve sola
+  if (!por) st.fuera?.delete(id);
   if (ya) { if (por) ya.por.add(por); else ya.propio = true; return true; }
   const vs = await versiones(id, tipo);
   const ya2 = st.items.get(id); if (ya2) { if (por) ya2.por.add(por); else ya2.propio = true; return true; }
-  if (!vs.length) { if (!por && !callado) st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no tiene versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}.`}); return false; }
+  if (!vs.length) { if (!por && !callado) { (st.forzables ||= {})[id] = {p, tipo}; st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no dice que ande con ${esc(LOADER[st.cg])} ${esc(st.mc)}. <button type="button" class="btn" data-forzar="${esc(id)}">Agregar igual (no probado)</button>`}); } return false; }
   const v = vs.find(x => x.version_type === 'release') || vs[0];
   const it = {id, slug: p.slug, t: p.title, icono: p.icon_url, cs: p.client_side, tipo, vs, v: v.id, por: new Set(por ? [por] : []), propio: !por};
   st.items.set(id, it); await dependencias(it); return true;
@@ -324,7 +343,12 @@ async function primeraQueAnde(slugs, por = null) {
 }
 function quitar(id) {
   const it = st.items.get(id); if (!it) return;
-  if (it.por.size) it.propio = false; else st.items.delete(id);
+  if (it.por.size && it.propio) it.propio = false;
+  else if (it.por.size) {   // una dependencia: se saca igual (más libre), con aviso, y no se vuelve a sumar sola
+    const quien = [...it.por].map(p => st.items.get(p)?.t).filter(Boolean);
+    st.items.delete(id); (st.fuera ||= new Set()).add(id);
+    st.avisos.push({html: `Sacaste <b>${esc(it.t)}</b>, que lo necesita ${esc(quien.slice(0, 2).join(' y ') || 'otro mod')}: ese puede no abrir. Si te arrepentís, buscalo y agregalo de nuevo.`});
+  } else st.items.delete(id);
   podar(); pintarLado(); if (st.paso === 2) filas();
 }
 // lo que se sumó solo y ya nadie pide, se va
@@ -338,6 +362,26 @@ const pide = (a, b) => (versionDe(a)?.dependencies || []).some(d => d.dependency
 async function cambiarVersion(id, vid) {
   const it = st.items.get(id); if (!it) return; it.v = vid;
   await ocupado(async () => { await dependencias(it); podar(); });
+}
+// todas las versiones de un mod (también betas, alfas y las que no dicen que anden con este Minecraft o loader)
+async function todasLasVersiones(id) {
+  const it = st.items.get(id); if (!it) return;
+  await ocupado(async () => {
+    const todas = await MR(`/project/${enc(id)}/version`) || [], ya = new Set(it.vs.map(v => v.id));
+    it.vs = [...it.vs, ...todas.filter(v => !ya.has(v.id)).map(v => ({...v, noProbada: true}))]; it.todas = true;
+  });
+  z?.querySelector(`[data-ver="${CSS.escape(id)}"]`)?.focus();
+}
+async function forzar(id) {
+  const f = st.forzables?.[id]; if (!f) return;
+  st.avisos = st.avisos.filter(a => !a.html.includes(`data-forzar="${id}"`));
+  await ocupado(async () => {
+    const todas = (await MR(`/project/${enc(id)}/version`) || []).map(v => ({...v, noProbada: true}));
+    if (!todas.length) { st.avisos.push({mal: true, html: `<b>${esc(f.p.title)}</b> no tiene archivos para bajar.`}); return; }
+    const lds = loadersDe(f.tipo), v = todas.find(x => x.loaders?.some(l => lds.includes(l))) || todas[0];
+    st.items.set(id, {id, slug: f.p.slug, t: f.p.title, icono: f.p.icon_url, cs: f.p.client_side, tipo: f.tipo, vs: todas, todas: true, v: v.id, por: new Set(), propio: true});
+    st.fuera?.delete(id);
+  });
 }
 function conflictos() {
   const L = [...st.items.values()], out = [];
@@ -367,12 +411,12 @@ async function atajo(a, btn) {
 // lo que va a pack_resolver: mods (con sus versiones fijas) y texturas/shaders aparte, a su carpeta
 function pedido() {
   const L = [...st.items.values()], mods = L.filter(i => i.tipo === 'mod' || i.tipo === 'datapack');
-  return {mods: mods.map(i => i.id), fijas: Object.fromEntries(mods.map(i => [i.id, i.v])),
+  return {sin: [...(st.fuera || [])], mods: mods.map(i => i.id), fijas: Object.fromEntries(mods.map(i => [i.id, i.v])),
     otros: L.filter(i => i.tipo === 'resourcepack' || i.tipo === 'shader').map(i => ({slug: i.slug, proyecto: i.id, nombre: i.t, version: i.v, carpeta: i.tipo === 'shader' ? 'shaderpacks' : 'resourcepacks'}))};
 }
 async function resolver(paso) {
   const q = pedido(), un = await oir('resolviendo', e => { const p = e.payload || {}; paso?.(p.n, p.total, p.mod); });
-  try { return await inv('pack_resolver', {mods: q.mods, cargador: st.cg, minecraft: st.mc, otros: q.otros, fijas: q.fijas}); } finally { un(); }
+  try { return await inv('pack_resolver', {mods: q.mods, cargador: st.cg, minecraft: st.mc, otros: q.otros, fijas: q.fijas, sin: q.sin}); } finally { un(); }
 }
 async function exportar() {
   const b = z.querySelector('#cr-exp'); b.disabled = true; b.textContent = 'Armando…';
@@ -389,7 +433,7 @@ async function crear() {
     if (st.cg === 'vanilla') { C.fase = 'Armando el mundo'; upd(); c = await P().vanillaQuieto(nombre, st.mc); }
     else {
       const r = await resolver((n, total, mod) => { Object.assign(C, {n, total, detalle: mod ? `Mirando ${mod}` : ''}); upd(); });
-      if ((r.peleas || []).length) throw new Error(`${r.peleas[0][0]} y ${r.peleas[0][1]} no andan juntos. Quitá uno y probá de nuevo.`);
+      if ((r.peleas || []).length) st.avisos.push({html: `Lo creé igual, aunque ${esc(r.peleas[0][0])} y ${esc(r.peleas[0][1])} no andan juntos según Modrinth. Si no abre, tocá Arreglar.`});
       if ((r.faltan || []).length) st.avisos.push({html: `Quedan afuera (no hay versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}): ${esc(r.faltan.slice(0, 4).map(f => f.nombre || f.mod).join(', '))}.`});
       const arch = r.archivos || [];
       Object.assign(C, {fase: 'Bajando y verificando cada archivo', n: 0, total: arch.length, detalle: `${arch.length} archivos, ${mb((r.mb || 0) * 1048576)} en total`}); upd();
@@ -478,7 +522,7 @@ function filaPega(r, k) {
   const sel = r.cands?.length && ['duda', 'skip', 'elegido', 'no'].includes(r.st)
     ? `<select data-pk="${k}" aria-label="Elegir el mod para ${esc(r.q)}"><option value="">${r.st0 === 'no' ? 'Elegí uno…' : 'Ninguno'}</option>${r.cands.map(c => `<option value="${esc(c.project_id)}"${c.project_id === r.id ? ' selected' : ''}>${esc(c.title)} · ${miles(c.downloads)}</option>`).join('')}</select>` : '';
   return `<div class="cr-pr ${cls}" role="listitem" id="cr-pr-${k}">${ic ? `<i class="cr-ic ic-${ic}" aria-hidden="true"></i>` : '<i class="cr-ic"></i>'}
-    <div><span class="cr-q">${esc(r.q)}</span><small>${msg}</small>${r.choque ? `<small class="cr-choque">Choca con <b>${esc(r.choque)}</b>: quitá uno de los dos.</small>` : ''}</div>${sel}</div>`;
+    <div><span class="cr-q">${esc(r.q)}</span><small>${msg}</small>${r.choque ? `<small class="cr-choque">Choca con <b>${esc(r.choque)}</b>, según Modrinth: podés quitar uno o crear igual.</small>` : ''}</div>${sel}</div>`;
 }
 function conectarPega() {
   const P = st.pega, ta = z.querySelector('#cr-pt');
@@ -512,7 +556,7 @@ function chequeoPrevio() {
   const serv = L.filter(i => i.cs === 'unsupported');
   if (serv.length) out.push({html: `${lista(serv)} ${serv.length === 1 ? 'es' : 'son'} solo para servidores: en tu juego no hacen nada.`, quitar: serv.map(i => i.id), boton: serv.length === 1 ? 'Sacarlo' : 'Sacarlos'});
   const peleas = conflictos();
-  if (peleas.length) out.push({mal: true, html: `${peleas.length === 1 ? 'Hay un conflicto' : `Hay ${peleas.length} conflictos`}: están marcados en rojo en la lista. Quitá uno de cada par antes de crear.`});
+  if (peleas.length) out.push({mal: true, html: `${peleas.length === 1 ? 'Hay un conflicto' : `Hay ${peleas.length} conflictos`}: están marcados en rojo en la lista. Podés quitar uno de cada par, o crear igual y probar.`});
   const beta = L.filter(i => { const t = versionDe(i)?.version_type; return t && t !== 'release'; });
   if (beta.length) out.push({html: `${lista(beta)} ${beta.length === 1 ? 'viene' : 'vienen'} en versión de prueba porque no hay una estable para ${esc(LOADER[st.cg])} ${esc(st.mc)}: pueden fallar más.`});
   const pide = Math.min(12, Math.max(3, Math.ceil(2.5 + n * 0.025)));
@@ -616,4 +660,14 @@ async function elegirCand(k, pid) {
 function marcarChoques() {
   const F = st.pega?.filas; if (!F) return; F.forEach(r => { r.choque = ''; });
   for (const [a, b] of conflictos()) for (const r of F) { if (r.id === a.id) r.choque = b.t; else if (r.id === b.id) r.choque = a.t; }
+}
+
+// desde Importar: una lista de mods (pegada o de un .txt) va al "Pegar lista de mods" del creador, ya cargada
+export async function pegarLista(texto) {
+  await abrirCreador();
+  if (st.cg === 'vanilla') { st.cg = st.cargs?.find(x => x.id === 'fabric')?.id || st.cargs?.[0]?.id || 'vanilla'; }
+  if (st.cg === 'vanilla') { B().toast('Para sumar mods elegí Fabric o NeoForge en «Tipo de mundo».', 6000); return; }
+  st.paso = 2; st.pega = {txt: String(texto).slice(0, 60000), filas: null, run: 0, hechos: 0, corriendo: false};
+  pintar(); z.querySelector('#cr-pt')?.focus();
+  B().toast(`Cargué la lista para ${LOADER[st.cg]} ${st.mc}. Revisá el tipo de mundo en el paso 1 y tocá «Buscar y agregar».`, 7000);
 }

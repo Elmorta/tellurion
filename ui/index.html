@@ -1431,6 +1431,28 @@ body.tellurion .panel.arreglador{left:0;right:0;margin:0 auto;width:min(860px,ca
 .ar-si{display:flex;align-items:center;gap:6px;color:#e0e0e0;font-size:13px;white-space:nowrap}
 .ar-hechos{margin:0;padding-left:18px;color:#404040}
 .cr-chequeo{display:flex;flex-direction:column;gap:4px}.cr-chequeo .mp-aviso{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cr-chequeo .lbl{margin:0}
+
+/* Importar y Avanzado (0.6.0): el mismo panel centrado y la misma lista negra que el arreglador */
+body.tellurion .panel.importar,body.tellurion .panel.avanzado{left:0;right:0;margin:0 auto;width:min(860px,calc(100vw - 32px))}
+.im,.av{display:flex;flex-direction:column;gap:8px}
+.im .cr-pres,.av .cr-pres{flex:none;max-height:calc(100dvh - 420px);min-height:0}
+.im .cr-pr{grid-template-columns:24px minmax(0,1fr) minmax(0,max-content)}
+.im .cr-pr small{white-space:normal}
+.im-ico{width:24px;height:24px;display:block}.im-ico img{width:24px;height:24px;image-rendering:pixelated;display:block}
+.im-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.im-grupo{padding:6px 10px 2px;background:#000;color:#a0a0a0;border-bottom:2px solid #262626}
+.im-linkf{align-items:flex-start}.im-linkf textarea{flex:1;resize:none;min-height:34px;font:inherit;font-size:14px;padding:6px 8px;box-sizing:border-box}
+.cr-pr.ok .cr-q{color:#55ff55}
+.av-num{width:90px}
+.av .cr-java{flex:1;overflow-wrap:anywhere}
+.av-f{width:100%;text-align:left;background:none;border:0;border-bottom:2px solid #262626;grid-template-columns:minmax(0,1fr);font:inherit;cursor:pointer}
+.av-f:hover,.av-f:focus-visible{background:#2b2b2b;outline:2px solid #fff;outline-offset:-2px}
+.panel .av-ed{min-height:calc(100dvh - 330px);font-family:Consolas,'Cascadia Mono',monospace;font-size:13px;white-space:pre;overflow:auto}
+.cr-np{display:block;color:#ffff55;font-size:12px}
+.cr-mcf select#cr-mcfiltro{max-width:220px}
+/* soltar archivos en cualquier parte de la ventana: un borde como el del inventario al arrastrar */
+body.tel-soltando::after{content:'Soltá para importar';position:fixed;inset:12px;z-index:9999;display:flex;align-items:center;justify-content:center;
+  border:4px dashed #fff;background:rgba(0,0,0,.55);color:#fff;font-family:var(--f-pixel);font-size:28px;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none}
 </style>
 <div id="tel">
 <div id="escena" aria-label="Taller del relojero en 3D: el mundo elegido sobre la mesa y la estantería giratoria con los demás">
@@ -1444,6 +1466,7 @@ body.tellurion .panel.arreglador{left:0;right:0;margin:0 auto;width:min(860px,ca
 <nav id="barra" aria-label="Acciones principales">
   <button id="b-jugar" class="mc-btn grande" type="button"><b>Jugar</b><small></small></button>
   <button id="b-nuevo" class="mc-btn" type="button">Nuevo mundo</button>
+  <button id="b-importar" class="mc-btn" type="button" title="Mods, packs, mundos y modpacks: también podés soltarlos en la ventana">Importar</button>
   <button id="ver-objetos" class="mc-btn" type="button" aria-expanded="false" aria-controls="lista-objetos">Configuración</button>
   <button id="tel-mods" class="mc-btn chico" type="button" title="Pared de mods, mesa de Modrinth y el loro">Mods</button>
 </nav>
@@ -6581,8 +6604,17 @@ window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),le
  const esCF=r=>/\.zip$/i.test(String(r))?TH.invoke('zip_curseforge',{ruta:r}).catch(()=>false):Promise.resolve(false);
  const cf=r=>armar(-1,base(r),'pack',()=>TH.invoke('pack_curseforge',{ruta:r}));
  soltarSuelto=async p=>{const r=p[0];if(await esCF(r)){cf(r);return}return viejo(p)};
- window.__bosque.packs.soltar=p=>soltarSuelto(p);   // también para las pruebas (simula soltar un archivo)
  const P=window.__bosque.packs;
+ // 0.6.0: lo que se suelta fuera de una zona va al panel Importar; desde ahí se usa el camino de siempre
+ {const conCF=soltarSuelto;P.traerArchivo=p=>conCF(p)}
+ soltarSuelto=p=>window.TEL_IMPORTAR(p);
+ window.__bosque.packs.soltar=p=>soltarSuelto(p);   // también para las pruebas (simula soltar un archivo)
+ P.traerInstancia=(inst,mundos,opciones)=>armar(-1,inst.nombre||'Mundo traído','pack',()=>TH.invoke('importar_traer',{inst,mundos,opciones})).then(c=>{if(c)toast(`Traje ${inst.mods} mods de ${inst.launcher}. La instancia original quedó como estaba.`,6000);return c});
+ P.traerModrinth=(proyecto,version,nombre)=>armar(-1,nombre||proyecto,'pack',()=>TH.invoke('pack_modrinth',{proyecto,version}));
+ window.TEL_IMPORTAR=p=>import('./tellurion/importar.js').then(m=>m.abrir(p||[])).catch(e=>toast(String(e.message||e),6000));
+ THEV.listen('tauri://drag-enter',()=>{const z=SOLTAR.zona;if(!(z&&z.isConnected&&SOLTAR.fn))document.body.classList.add('tel-soltando')});
+ THEV.listen('tauri://drag-leave',()=>document.body.classList.remove('tel-soltando'));
+ THEV.listen('tauri://drag-drop',()=>document.body.classList.remove('tel-soltando'));
  P.importar=async()=>{const r=await TH.invoke('elegir',{titulo:'Modpack para importar',filtro:'Modpack de CurseForge o Modrinth (*.zip;*.mrpack)|*.zip;*.mrpack',carpeta:false}).catch(()=>null);if(!r)return;
    if(/\.mrpack$/i.test(r)){traerPack(-1,r);return}
    if(await esCF(r)){cf(r);return}
@@ -6633,7 +6665,8 @@ window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),le
       if(i>=0&&window.TEL_MODPACK)window.TEL_MODPACK(i);else viejo()};L.prepend(b);
     const u=L.querySelector('#upd');if(u){if(h.kind==='server')u.hidden=true;else u.textContent='Historial de mods'}
     // el arreglador: revisa los mods de un mundo propio sin abrir el juego
-    if(h.kind!=='server'&&h.casa.tipo&&!L.querySelector('#tl-arreglar')){const a=document.createElement('button');a.className='x';a.id='tl-arreglar';a.type='button';a.textContent='Arreglar';a.onclick=()=>window.TEL_ARREGLAR(h);b.after(a)}};
+    if(h.kind!=='server'&&h.casa.tipo&&!L.querySelector('#tl-arreglar')){const a=document.createElement('button');a.className='x';a.id='tl-arreglar';a.type='button';a.textContent='Arreglar';a.onclick=()=>window.TEL_ARREGLAR(h);b.after(a);const v=document.createElement('button');v.className='x';v.id='tl-avanzado';v.type='button';v.textContent='Avanzado';v.onclick=()=>window.TEL_AVANZADO(h);a.after(v)}};
+window.TEL_AVANZADO=h=>import('./tellurion/avanzado.js').then(m=>m.abrir(h)).catch(e=>toast(String(e.message||e),6000));
   window.TEL_ARREGLAR=(h,o)=>import('./tellurion/arreglador.js').then(m=>m.abrir(h,o||{})).catch(e=>toast(String(e.message||e),6000));
   new MutationObserver(()=>{if(panel&&panel.isConnected){poner(panel);trabaBorrar(panel);const y=panel.querySelector('#cf #yes');if(y&&y.textContent==='Sí, sacarla')y.textContent='Sí, sacarlo'}}).observe(document.body,{childList:true,subtree:true});
   // no se saca un mundo del taller mientras su juego está abierto o se está instalando

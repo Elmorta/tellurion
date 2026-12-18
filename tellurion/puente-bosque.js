@@ -76,8 +76,17 @@ window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),le
  const esCF=r=>/\.zip$/i.test(String(r))?TH.invoke('zip_curseforge',{ruta:r}).catch(()=>false):Promise.resolve(false);
  const cf=r=>armar(-1,base(r),'pack',()=>TH.invoke('pack_curseforge',{ruta:r}));
  soltarSuelto=async p=>{const r=p[0];if(await esCF(r)){cf(r);return}return viejo(p)};
- window.__bosque.packs.soltar=p=>soltarSuelto(p);   // también para las pruebas (simula soltar un archivo)
  const P=window.__bosque.packs;
+ // 0.6.0: lo que se suelta fuera de una zona va al panel Importar; desde ahí se usa el camino de siempre
+ {const conCF=soltarSuelto;P.traerArchivo=p=>conCF(p)}
+ soltarSuelto=p=>window.TEL_IMPORTAR(p);
+ window.__bosque.packs.soltar=p=>soltarSuelto(p);   // también para las pruebas (simula soltar un archivo)
+ P.traerInstancia=(inst,mundos,opciones)=>armar(-1,inst.nombre||'Mundo traído','pack',()=>TH.invoke('importar_traer',{inst,mundos,opciones})).then(c=>{if(c)toast(`Traje ${inst.mods} mods de ${inst.launcher}. La instancia original quedó como estaba.`,6000);return c});
+ P.traerModrinth=(proyecto,version,nombre)=>armar(-1,nombre||proyecto,'pack',()=>TH.invoke('pack_modrinth',{proyecto,version}));
+ window.TEL_IMPORTAR=p=>import('./tellurion/importar.js').then(m=>m.abrir(p||[])).catch(e=>toast(String(e.message||e),6000));
+ THEV.listen('tauri://drag-enter',()=>{const z=SOLTAR.zona;if(!(z&&z.isConnected&&SOLTAR.fn))document.body.classList.add('tel-soltando')});
+ THEV.listen('tauri://drag-leave',()=>document.body.classList.remove('tel-soltando'));
+ THEV.listen('tauri://drag-drop',()=>document.body.classList.remove('tel-soltando'));
  P.importar=async()=>{const r=await TH.invoke('elegir',{titulo:'Modpack para importar',filtro:'Modpack de CurseForge o Modrinth (*.zip;*.mrpack)|*.zip;*.mrpack',carpeta:false}).catch(()=>null);if(!r)return;
    if(/\.mrpack$/i.test(r)){traerPack(-1,r);return}
    if(await esCF(r)){cf(r);return}
@@ -128,7 +137,8 @@ window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),le
       if(i>=0&&window.TEL_MODPACK)window.TEL_MODPACK(i);else viejo()};L.prepend(b);
     const u=L.querySelector('#upd');if(u){if(h.kind==='server')u.hidden=true;else u.textContent='Historial de mods'}
     // el arreglador: revisa los mods de un mundo propio sin abrir el juego
-    if(h.kind!=='server'&&h.casa.tipo&&!L.querySelector('#tl-arreglar')){const a=document.createElement('button');a.className='x';a.id='tl-arreglar';a.type='button';a.textContent='Arreglar';a.onclick=()=>window.TEL_ARREGLAR(h);b.after(a)}};
+    if(h.kind!=='server'&&h.casa.tipo&&!L.querySelector('#tl-arreglar')){const a=document.createElement('button');a.className='x';a.id='tl-arreglar';a.type='button';a.textContent='Arreglar';a.onclick=()=>window.TEL_ARREGLAR(h);b.after(a);const v=document.createElement('button');v.className='x';v.id='tl-avanzado';v.type='button';v.textContent='Avanzado';v.onclick=()=>window.TEL_AVANZADO(h);a.after(v)}};
+window.TEL_AVANZADO=h=>import('./tellurion/avanzado.js').then(m=>m.abrir(h)).catch(e=>toast(String(e.message||e),6000));
   window.TEL_ARREGLAR=(h,o)=>import('./tellurion/arreglador.js').then(m=>m.abrir(h,o||{})).catch(e=>toast(String(e.message||e),6000));
   new MutationObserver(()=>{if(panel&&panel.isConnected){poner(panel);trabaBorrar(panel);const y=panel.querySelector('#cf #yes');if(y&&y.textContent==='Sí, sacarla')y.textContent='Sí, sacarlo'}}).observe(document.body,{childList:true,subtree:true});
   // no se saca un mundo del taller mientras su juego está abierto o se está instalando

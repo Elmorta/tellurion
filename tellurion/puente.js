@@ -344,6 +344,8 @@ $('#tel-mods').onclick = abrirModpacks;
 function jugar() { const m = protagonista(); if (!m) return nuevoMundo(); elegir(m); if (m.h.state === 'built') requestAnimationFrame(() => B.panel?.querySelector('#play:not([disabled])')?.click()); }
 function pintarBarra() { const m = protagonista(), b = $('#b-jugar'); if (!b) return; b.querySelector('small').textContent = m ? txtEstado(m)[1] + ' · ' + m.nombre : 'Armá uno en «Nuevo mundo»'; }
 $('#b-jugar').onclick = jugar; $('#b-nuevo').onclick = () => nuevoMundo();
+$('#b-importar').onclick = () => { mostrarObjetos(false); window.TEL_IMPORTAR([]); };
+window.TEL_PROTA = () => protagonista();
 
 // ---------- 3D o liviano ----------
 // el 3D ya no dibuja nada en reposo: la foto queda solo para cuando no hay WebGL (el viejo ajuste 'oc-liviano' ya no cuenta)

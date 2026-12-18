@@ -104,7 +104,9 @@ fn archivo_de(v: &Value, slug: &str, titulo: &str) -> Option<Value> {
 /// De la lista de mods (slugs o ids de Modrinth) saca los archivos para ese cargador y versión,
 /// sumando lo que cada uno necesita. Avisa lo que no existe y lo que se pelea.
 #[tauri::command(async)]
-pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecraft: String, otros: Option<Vec<Value>>, fijas: Option<HashMap<String, String>>) -> Result<Value, String> {
+pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecraft: String, otros: Option<Vec<Value>>, fijas: Option<HashMap<String, String>>, sin: Option<Vec<String>>) -> Result<Value, String> {
+    // dependencias que el usuario sacó a mano (0.6.0, más libre): no se vuelven a sumar solas
+    let sin: HashSet<String> = sin.unwrap_or_default().into_iter().collect();
     let cargador = cargador.to_lowercase();
     // versiones que el arreglador probó que andan (CustomSkinLoader 15.1 rompe en Forge 1.20.1, la 15.0.1 no): van esas y no la última
     let fijas = fijas.unwrap_or_default();
@@ -121,10 +123,9 @@ pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecr
         }
         let loaders: Vec<&str> = if carpeta == "shaderpacks" { vec!["iris"] } else { vec!["minecraft"] };
         let titulo = o["nombre"].as_str().unwrap_or(slug);
-        // el creador puede fijar la versión elegida a mano (tiene que ser de ese proyecto y de esa versión de Minecraft)
+        // el creador puede fijar la versión elegida a mano (de ese proyecto; si no dice que anda con este Minecraft, va igual: "no probada")
         let fija = o["version"].as_str().and_then(|vid| red::modrinth(&format!("/version/{}", extra::urlencode(vid)), None).ok()).filter(|v| {
-            v["game_versions"].as_array().is_some_and(|g| g.iter().any(|x| x.as_str() == Some(minecraft.as_str())))
-                && (v["project_id"].as_str() == Some(slug) || o["proyecto"].as_str().is_some_and(|p| v["project_id"].as_str() == Some(p)))
+            (v["project_id"].as_str() == Some(slug) || o["proyecto"].as_str().is_some_and(|p| v["project_id"].as_str() == Some(p)))
         });
         let elegida = match fija {
             Some(v) => Some(v),
@@ -187,7 +188,8 @@ pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecr
             .get(&id)
             .or(fijas.get(&slug))
             .and_then(|vid| red::modrinth(&format!("/version/{}", extra::urlencode(vid)), None).ok())
-            .filter(|v| v["project_id"].as_str() == Some(id.as_str()) && v["game_versions"].as_array().is_some_and(|g| g.iter().any(|x| x.as_str() == Some(minecraft.as_str()))));
+            // la versión elegida a mano va aunque no diga que anda con esta versión (queda "no probada")
+            .filter(|v| v["project_id"].as_str() == Some(id.as_str()));
         let v = match fija {
             Some(v) => v,
             None => match mejor_version(&id, &cargador, &minecraft)? {
@@ -204,7 +206,7 @@ pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecr
         for d in v["dependencies"].as_array().into_iter().flatten() {
             let Some(pid) = d["project_id"].as_str() else { continue };
             match d["dependency_type"].as_str() {
-                Some("required") => cola.push((pid.to_string(), Some(titulo.clone()))),
+                Some("required") if !sin.contains(pid) => cola.push((pid.to_string(), Some(titulo.clone()))),
                 Some("incompatible") => incompatibles.push((id.clone(), pid.to_string())),
                 _ => {}
             }
@@ -597,7 +599,7 @@ pub fn pack_exportar(nombre: String, cargador: String, minecraft: String, archiv
     Ok(ruta.to_string_lossy().to_string())
 }
 
-const DOMINIOS_MRPACK: &[&str] = &["cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com"];
+pub(crate) const DOMINIOS_MRPACK: &[&str] = &["cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com"];
 
 /// Trae un .mrpack (soltado encima o elegido) como casa nueva: baja sus archivos y saca los overrides.
 #[tauri::command(async)]

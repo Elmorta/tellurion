@@ -296,3 +296,25 @@ body.tellurion .panel.arreglador{left:0;right:0;margin:0 auto;width:min(860px,ca
 .ar-si{display:flex;align-items:center;gap:6px;color:#e0e0e0;font-size:13px;white-space:nowrap}
 .ar-hechos{margin:0;padding-left:18px;color:#404040}
 .cr-chequeo{display:flex;flex-direction:column;gap:4px}.cr-chequeo .mp-aviso{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.cr-chequeo .lbl{margin:0}
+
+/* Importar y Avanzado (0.6.0): el mismo panel centrado y la misma lista negra que el arreglador */
+body.tellurion .panel.importar,body.tellurion .panel.avanzado{left:0;right:0;margin:0 auto;width:min(860px,calc(100vw - 32px))}
+.im,.av{display:flex;flex-direction:column;gap:8px}
+.im .cr-pres,.av .cr-pres{flex:none;max-height:calc(100dvh - 420px);min-height:0}
+.im .cr-pr{grid-template-columns:24px minmax(0,1fr) minmax(0,max-content)}
+.im .cr-pr small{white-space:normal}
+.im-ico{width:24px;height:24px;display:block}.im-ico img{width:24px;height:24px;image-rendering:pixelated;display:block}
+.im-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.im-grupo{padding:6px 10px 2px;background:#000;color:#a0a0a0;border-bottom:2px solid #262626}
+.im-linkf{align-items:flex-start}.im-linkf textarea{flex:1;resize:none;min-height:34px;font:inherit;font-size:14px;padding:6px 8px;box-sizing:border-box}
+.cr-pr.ok .cr-q{color:#55ff55}
+.av-num{width:90px}
+.av .cr-java{flex:1;overflow-wrap:anywhere}
+.av-f{width:100%;text-align:left;background:none;border:0;border-bottom:2px solid #262626;grid-template-columns:minmax(0,1fr);font:inherit;cursor:pointer}
+.av-f:hover,.av-f:focus-visible{background:#2b2b2b;outline:2px solid #fff;outline-offset:-2px}
+.panel .av-ed{min-height:calc(100dvh - 330px);font-family:Consolas,'Cascadia Mono',monospace;font-size:13px;white-space:pre;overflow:auto}
+.cr-np{display:block;color:#ffff55;font-size:12px}
+.cr-mcf select#cr-mcfiltro{max-width:220px}
+/* soltar archivos en cualquier parte de la ventana: un borde como el del inventario al arrastrar */
+body.tel-soltando::after{content:'Soltá para importar';position:fixed;inset:12px;z-index:9999;display:flex;align-items:center;justify-content:center;
+  border:4px dashed #fff;background:rgba(0,0,0,.55);color:#fff;font-family:var(--f-pixel);font-size:28px;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none}

@@ -1,5 +1,22 @@
 # Notas de versión
 
+## Tellurion 0.6.0 — más libre, y todo se puede importar (pre-release)
+
+**Importar**
+- Botón **Importar** en la barra, y también podés soltar archivos o carpetas en cualquier parte de la ventana: reconoce solo qué es cada cosa.
+- Mods (.jar), resource packs, shaders y datapacks sueltos. Si el archivo está en Modrinth lo enlaza, para poder actualizarlo después; si un .jar no está, te avisa.
+- Modpacks: .mrpack, el .zip de CurseForge, y los de Prism, MultiMC, ATLauncher, GDLauncher, CurseForge App, Modrinth App y el launcher oficial. Busca solo los launchers instalados y ofrece traer lo que tengan. Solo los lee: se copia todo y el original queda como estaba.
+- Mundos: un .zip o una carpeta, a un mundo nuevo o a uno que ya tenés.
+- Listas de mods en texto o .txt (van a "Pegar lista de mods").
+- Links de Modrinth y CurseForge (de CurseForge busca el mismo proyecto en Modrinth), y archivos de GitHub, GitLab y cdn.modrinth.com, los dominios que permite el formato .mrpack. De otros sitios no baja nada.
+
+**Más libre: avisa, pero no prohíbe**
+- Los conflictos entre mods son avisos: el botón dice "Crear igual" en vez de quedar bloqueado.
+- Las dependencias se pueden sacar, con un aviso de quién las necesitaba.
+- Cualquier versión de un mod, también betas, alfas y las que no dicen que anden con tu Minecraft ("no probada"). En la búsqueda, "Mostrar también lo que no dice que ande".
+- Versiones de Minecraft: también snapshots y las viejas, con un filtro.
+- **Avanzado**, en el panel de cada mundo: argumentos de Java y del juego, tamaño de la ventana, Java propio, la carpeta del juego donde quieras, y los archivos de config editables desde la app (o abrir la carpeta).
+
 ## Tellurion 0.5.0 — pegar una lista de mods (pre-release)
 **Antes de instalar**
 - El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.

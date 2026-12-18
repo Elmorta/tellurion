@@ -118,7 +118,7 @@ pub fn ruta_config(id: &str) -> PathBuf {
     carpeta_casa(id).join("config.json")
 }
 
-fn cambiar_config(id: &str, f: impl FnOnce(&mut serde_json::Map<String, Value>)) -> Result<(), String> {
+pub(crate) fn cambiar_config(id: &str, f: impl FnOnce(&mut serde_json::Map<String, Value>)) -> Result<(), String> {
     let ruta = ruta_config(id);
     let mut v = leer_json(&ruta).unwrap_or_else(|| json!({}));
     if !v.is_object() {
@@ -277,7 +277,8 @@ pub fn casa_borrar(id: String) -> Result<(), String> {
 #[tauri::command]
 pub fn casa_config(id: String) -> Value {
     let c = leer_json(&ruta_config(&id)).unwrap_or_else(|| json!({}));
-    json!({ "ramGB": c["ramGB"], "graficos": c["graficos"], "modsExcluidos": c["modsExcluidos"], "javaExe": c["javaExe"], "carpeta": carpeta_casa(&id) })
+    json!({ "ramGB": c["ramGB"], "graficos": c["graficos"], "modsExcluidos": c["modsExcluidos"], "javaExe": c["javaExe"], "carpeta": carpeta_casa(&id),
+        "jvmArgs": c["jvmArgs"], "gameArgs": c["gameArgs"], "ancho": c["ancho"], "alto": c["alto"], "carpetaJuego": c["carpetaJuego"] })
 }
 
 #[tauri::command]
@@ -297,6 +298,18 @@ pub fn casa_ajustes(id: String, cambios: Value) -> Result<(), String> {
         }
         if let Some(e) = cambios.get("enlace").and_then(|e| e.as_str()) {
             m.insert("enlace".into(), json!(e.trim()));
+        }
+        // Opciones avanzadas (Tellurion): argumentos libres y resolución; "" o 0 los saca
+        for k in ["jvmArgs", "gameArgs"] {
+            if let Some(t) = cambios.get(k).and_then(|t| t.as_str()) {
+                let t = t.replace(['\r', '\n'], " ").trim().to_string();
+                if t.is_empty() { m.remove(k); } else { m.insert(k.into(), json!(t)); }
+            }
+        }
+        for k in ["ancho", "alto"] {
+            if let Some(n) = cambios.get(k).and_then(|n| n.as_u64()) {
+                if n == 0 { m.remove(k); } else { m.insert(k.into(), json!(n.clamp(320, 16384))); }
+            }
         }
         // Java elegido a mano: solo un java.exe/javaw.exe que exista; "" vuelve al automático
         if let Some(j) = cambios.get("javaExe").and_then(|j| j.as_str()) {
