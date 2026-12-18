@@ -117,6 +117,7 @@ function paso1() {
 }
 
 function paso2() {
+  if (st.pega) return pegaHtml();
   return `<div class="cr-tabs cr-tipos" role="tablist" aria-label="Qué buscar">${TIPOS.map(([k, t]) => `<button type="button" role="tab" class="cr-tab" data-tipo="${k}" aria-selected="${st.tab === k}" tabindex="${st.tab === k ? 0 : -1}">${t}</button>`).join('')}</div>
     <div class="cr-atajos"><span class="lbl">Packs listos:</span>${ATAJOS.map(a => `<button type="button" class="btn" data-atajo="${a.k}" title="${esc(a.d)}" aria-label="Pack listo ${a.t}: ${esc(a.d)}">${a.t}</button>`).join('')}
       <p class="mp-nota">Mods muy usados para empezar (más FPS, luces y sombras, recetas y minimapa). Después sacás lo que no quieras.</p></div>
@@ -137,7 +138,7 @@ function lado() {
       <button type="button" class="btn cr-quitar" data-quitar="${esc(i.id)}" ${auto ? `disabled title="Lo necesita ${esc(por[0] || 'otro')}: se va solo si quitás ese"` : ''} aria-label="Quitar ${esc(i.t)}">Quitar</button></li>`; };
   let s = `<div class="cr-tit">${icono ? `<img src="${icono}" alt="">` : ''}<div><b>${esc(C?.nombre || st.nombre || nombreDef())}</b><small>${esc(LOADER[C?.cg || st.cg])} · Minecraft ${esc(C?.mc || st.mc || '…')}</small></div></div>`;
   if (C) return s + progreso(C);   // mientras se crea (y al terminar) el costado es la barra y lo que sigue
-  s += '<h3 class="cr-h3">Tu modpack</h3>';
+  s += `<div class="cr-h3f"><h3 class="cr-h3">Tu modpack</h3><button type="button" class="btn" id="cr-pegar" ${st.cg === 'vanilla' ? 'disabled title="Sin mods no lleva contenido extra"' : 'title="Pegá una lista de nombres o links y los agrego solos"'}>Pegar lista de mods</button></div>`;
   // los problemas arriba de todo, que se vean sin bajar
   for (const [a, b] of peleas) s += `<p class="mp-aviso mal" role="alert"><b>${esc(a.t)}</b> y <b>${esc(b.t)}</b> no andan juntos: quitá uno de los dos.</p>`;
   for (const a of st.avisos) s += `<p class="mp-aviso${a.mal ? ' mal' : ''}">${a.html}</p>`;
@@ -197,6 +198,7 @@ function conectar() {
     const sig = z.querySelector('#cr-sig'); if (sig) sig.onclick = () => p2.click();
     return;
   }
+  if (st.pega) return conectarPega();
   z.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { if (st.tab === b.dataset.tipo) return; st.tab = b.dataset.tipo; st.cat = ''; pintar(); z.querySelector(`[data-tipo="${st.tab}"]`)?.focus(); buscar(true); });
   flechas(z.querySelector('.cr-tipos'), '[role=tab]', b => b.click());
   z.querySelectorAll('[data-atajo]').forEach(b => b.onclick = () => atajo(ATAJOS.find(a => a.k === b.dataset.atajo), b));
@@ -222,6 +224,7 @@ function conectarLado() {
   a.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { const i = st.items.get(b.dataset.quitar); quitar(b.dataset.quitar); anunciar(`Quité ${i?.t || ''}.`); });
   a.querySelectorAll('[data-ver]').forEach(s => s.onchange = () => cambiarVersion(s.dataset.ver, s.value));
   const c = a.querySelector('#cr-crear'); if (c) c.onclick = crear;
+  const pg = a.querySelector('#cr-pegar'); if (pg) pg.onclick = abrirPega;
   const x = a.querySelector('#cr-exp'); if (x) x.onclick = exportar;
   const m = a.querySelector('#cr-imp'); if (m) m.onclick = () => P().importar();
   const o = a.querySelector('#cr-otra'); if (o) o.onclick = crear;
@@ -232,6 +235,7 @@ function conectarLado() {
 }
 // cambiar de loader o de Minecraft deja afuera lo elegido (sus versiones eran para el otro): se vuelve a buscar con un clic
 function limpiarSiCambia() {
+  if (st.pega) { st.pega.run++; st.pega.filas = null; st.pega.corriendo = false; }
   const L = [...st.items.values()].filter(i => i.propio); if (!L.length) { st.items.clear(); return; }
   st.items.clear(); st.avisos = [{html: `Cambiaste la versión o el tipo de mundo: saqué lo que habías elegido (${L.length}) porque era para el otro. Volvé a agregarlo en el paso 2.`}];
 }
@@ -295,11 +299,12 @@ async function proyecto(id) {
 const ocupado = async f => { st.ocupado++; pintarLado(); try { return await f(); } finally { st.ocupado--; pintarLado(); if (st.paso === 2) filas(); } };
 
 // agrega un proyecto (un hit de la búsqueda o la ficha de /project) y lo que necesita; por = el id de quien lo pide
-async function agregar(p, tipo, por = null) {
+async function agregar(p, tipo, por = null, callado = false) {
   const id = p.project_id || p.id, ya = st.items.get(id);
   if (ya) { if (por) ya.por.add(por); else ya.propio = true; return true; }
   const vs = await versiones(id, tipo);
-  if (!vs.length) { if (!por) st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no tiene versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}.`}); return false; }
+  const ya2 = st.items.get(id); if (ya2) { if (por) ya2.por.add(por); else ya2.propio = true; return true; }
+  if (!vs.length) { if (!por && !callado) st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no tiene versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}.`}); return false; }
   const v = vs.find(x => x.version_type === 'release') || vs[0];
   const it = {id, slug: p.slug, t: p.title, icono: p.icon_url, tipo, vs, v: v.id, por: new Set(por ? [por] : []), propio: !por};
   st.items.set(id, it); await dependencias(it); return true;
@@ -422,4 +427,171 @@ function jugar() { const c = st.creando?.listo; st.creando = null; abrirMundo(c,
 function abrirMundo(c, darPlay) {
   if (!c) return; const m = TH().mundosVisibles().find(x => x.id === c.id || x.h?.casa?.id === c.id); if (!m) return B().closePanel();
   TH().elegir(m); if (darPlay) requestAnimationFrame(() => B().panel?.querySelector('#play:not([disabled])')?.click());
+}
+
+/* ------------------------------------------------------------------------------------ pegar una lista de mods -- */
+// Como el pegar lista de la mesa (mismo parser: renglones, comas, viñetas, links y nombres de .jar), pero contra Modrinth
+// y para el loader y la versión elegidos. Busca de a 4 a la vez; el límite de Modrinth lo respeta Rust (modrinth_pedir).
+const MAX_LISTA = 300, A_LA_VEZ = 4;
+const Lx = () => B().lista;
+function abrirPega() {
+  if (st.cg === 'vanilla') return;
+  st.paso = 2; st.pega = st.pega || {txt: '', filas: null, run: 0, hechos: 0, corriendo: false};
+  pintar(); (z.querySelector('#cr-pt') || z.querySelector('.cr-pres'))?.focus();
+}
+function cuentaPega() {
+  const c = {ok: 0, duda: 0, mal: 0};
+  for (const r of st.pega.filas || []) { const k = claseFila(r); if (k in c) c[k]++; }
+  return c;
+}
+const claseFila = r => ['ok', 'ya', 'elegido'].includes(r.st) ? 'ok' : ['duda', 'skip'].includes(r.st) ? 'duda' : ['no', 'nover', 'err'].includes(r.st) ? 'mal' : 'esp';
+function resumenPega() {
+  const c = cuentaPega(), P = st.pega, n = P.filas.length;
+  if (P.corriendo) return `Buscando ${P.hechos} de ${n}…`;
+  return [`${c.ok} ${c.ok === 1 ? 'agregado' : 'agregados'}`, c.duda ? `${c.duda} para revisar` : '', c.mal ? `${c.mal} sin agregar` : ''].filter(Boolean).join(' · ') + '.';
+}
+function pegaHtml() {
+  const P = st.pega, ld = `${esc(LOADER[st.cg])} ${esc(st.mc)}`;
+  let s = `<div class="cr-pega"><h3 class="cr-h3">Pegar lista de mods</h3>`;
+  if (!P.filas) return s + `<p class="mp-nota">Uno por renglón o separados por comas. Sirven nombres, links de Modrinth o de CurseForge y nombres de archivos .jar. Busco cada uno para <b>${ld}</b> y sumo solo lo que necesitan.</p>
+    <textarea id="cr-pt" class="cr-pt" spellcheck="false" aria-label="Lista de mods" placeholder="sodium&#10;Just Enough Items&#10;https://modrinth.com/mod/jade">${esc(P.txt)}</textarea>
+    <div class="mp-fila"><button type="button" class="btn lamp" id="cr-pgo">Buscar y agregar</button><button type="button" class="btn" id="cr-pno">Cancelar</button><span class="mp-nota">Hasta ${MAX_LISTA} mods. Ctrl+Enter también busca.</span></div></div>`;
+  const n = P.filas.length, p = n ? P.hechos / n : 1;
+  s += `<div class="cr-barra" role="progressbar" aria-label="Mods buscados" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${P.hechos}"><i style="width:${p * 100}%;background-size:${p ? 100 / p : 100}% 100%"></i></div>
+    <p class="mp-nota cr-presumen" aria-live="polite">${esc(resumenPega())}${P.recortada ? ` Pegaste más de ${MAX_LISTA}: busqué los primeros ${MAX_LISTA}.` : ''}</p>
+    <div class="cr-pres" role="list" aria-label="Resultado de la lista" tabindex="-1">${P.filas.map(filaPega).join('')}</div>
+    <div class="mp-fila"><button type="button" class="btn lamp" id="cr-pok">${P.corriendo ? 'Seguir eligiendo' : 'Listo'}</button><button type="button" class="btn" id="cr-potra">Pegar otra lista</button></div></div>`;
+  return s;
+}
+function filaPega(r, k) {
+  const ld = `${esc(LOADER[st.cg])} ${esc(st.mc)}`, t = r.h ? `<b>${esc(r.h.title)}</b>` : '';
+  const deps = r.id ? [...st.items.values()].filter(i => i.por.has(r.id)).map(i => esc(i.t)) : [];
+  const msg = {wait: 'En la fila…', look: 'Buscando en Modrinth…',
+    ok: `Agregué ${t}${deps.length ? ` y lo que necesita: ${deps.slice(0, 3).join(', ')}${deps.length > 3 ? ` y ${deps.length - 3} más` : ''}` : ''}.${r.why ? ' ' + esc(r.why) : ''}`,
+    ya: `${t} ya estaba en tu modpack.`, elegido: `Agregué ${t}, el que elegiste.`,
+    duda: `No estoy seguro: agregué ${t}. Si no era ese, elegí otro.`, skip: 'No agregué nada de este renglón.',
+    no: `No lo encontré en Modrinth${r.cands?.length ? '. ¿Era alguno de estos?' : '. Revisá cómo está escrito.'}`,
+    nover: `${t} no tiene versión para ${ld}.${r.hay ? ` Sí hay ${esc(r.hay)}.` : ''}`,
+    err: 'Modrinth no contestó. Probá "Pegar otra lista" en un rato.'}[r.st] || '';
+  const cls = claseFila(r), ic = {ok: 'check', duda: 'warning-diamond', mal: 'close'}[cls];
+  const sel = r.cands?.length && ['duda', 'skip', 'elegido', 'no'].includes(r.st)
+    ? `<select data-pk="${k}" aria-label="Elegir el mod para ${esc(r.q)}"><option value="">${r.st0 === 'no' ? 'Elegí uno…' : 'Ninguno'}</option>${r.cands.map(c => `<option value="${esc(c.project_id)}"${c.project_id === r.id ? ' selected' : ''}>${esc(c.title)} · ${miles(c.downloads)}</option>`).join('')}</select>` : '';
+  return `<div class="cr-pr ${cls}" role="listitem" id="cr-pr-${k}">${ic ? `<i class="cr-ic ic-${ic}" aria-hidden="true"></i>` : '<i class="cr-ic"></i>'}
+    <div><span class="cr-q">${esc(r.q)}</span><small>${msg}</small>${r.choque ? `<small class="cr-choque">Choca con <b>${esc(r.choque)}</b>: quitá uno de los dos.</small>` : ''}</div>${sel}</div>`;
+}
+function conectarPega() {
+  const P = st.pega, ta = z.querySelector('#cr-pt');
+  if (ta) {
+    ta.oninput = () => { P.txt = ta.value; };
+    ta.onkeydown = e => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); z.querySelector('#cr-pgo').click(); } };
+    z.querySelector('#cr-pgo').onclick = () => {
+      P.txt = ta.value;
+      const L = Lx().parseList(P.txt).filter(r => !/:\s*$/.test(r.q) && Lx().mkey(r.c).length >= 2);   // los títulos tipo "Mods:" no son mods
+      if (!L.length) { anunciar('Pegá al menos un nombre.'); return B().toast('Pegá al menos un nombre de mod.', 4000); }
+      P.recortada = L.length > MAX_LISTA;
+      P.filas = L.slice(0, MAX_LISTA).map(r => ({q: r.q.replace(/^([-*•·]|\d+[.)])\s*/, ''), c: r.c, st: 'wait'})); P.hechos = 0;
+      pintar(); z.querySelector('.cr-pres')?.focus(); correrLista();
+    };
+    z.querySelector('#cr-pno').onclick = cerrarPega;
+    return;
+  }
+  z.querySelector('#cr-pok').onclick = cerrarPega;
+  z.querySelector('#cr-potra').onclick = () => { P.run++; P.corriendo = false; P.filas = null; P.txt = ''; pintar(); z.querySelector('#cr-pt')?.focus(); };
+  conectarFilasPega(z.querySelector('.cr-pres'));
+}
+function conectarFilasPega(caja) { caja?.querySelectorAll('[data-pk]').forEach(s => s.onchange = () => elegirCand(+s.dataset.pk, s.value)); }
+function cerrarPega() { st.pega = null; pintar(); z.querySelector('#cr-q')?.focus(); buscar(true); }
+// redibuja un renglón, la barra y el resumen sin tocar el resto (la lista puede tener cientos)
+function pintarFila(k) {
+  const v = z?.querySelector('#cr-pr-' + k); if (!v || !st.pega?.filas) return;
+  const foco = document.activeElement?.dataset?.pk === String(k);
+  v.outerHTML = filaPega(st.pega.filas[k], k); conectarFilasPega(z.querySelector('#cr-pr-' + k));
+  if (foco) z.querySelector(`[data-pk="${k}"]`)?.focus();
+}
+function pintarProg() {
+  const P = st.pega; if (!P?.filas || !z) return; const n = P.filas.length, p = n ? P.hechos / n : 1;
+  const b = z.querySelector('.cr-pega .cr-barra'); if (b) { b.setAttribute('aria-valuenow', P.hechos); const i = b.firstElementChild; i.style.width = p * 100 + '%'; i.style.backgroundSize = (p ? 100 / p : 100) + '% 100%'; }
+  const r = z.querySelector('.cr-presumen'); if (r) r.textContent = resumenPega() + (P.recortada ? ` Pegaste más de ${MAX_LISTA}: busqué los primeros ${MAX_LISTA}.` : '');
+  const ok = z.querySelector('#cr-pok'); if (ok) ok.textContent = P.corriendo ? 'Seguir eligiendo' : 'Listo';
+}
+let ladoPend = 0;
+const pedirLado = () => { if (ladoPend) return; ladoPend = requestAnimationFrame(() => { ladoPend = 0; pintarLado(); }); };
+
+async function correrLista() {
+  const P = st.pega, run = ++P.run, L = P.filas; let sig = 0;
+  P.corriendo = true; st.avisos = st.avisos.filter(a => !a.mal); st.ocupado++; pintarLado();
+  const uno = async () => {
+    while (sig < L.length) {
+      const k = sig++, r = L[k]; if (run !== P.run || !vivo()) return;
+      r.st = 'look'; pintarFila(k);
+      try { await resolverFila(r); } catch (e) { r.st = 'err'; }
+      if (run !== P.run) return;
+      P.hechos++; pintarFila(k); pintarProg(); pedirLado();
+    }
+  };
+  try { await Promise.all(Array.from({length: Math.min(A_LA_VEZ, L.length)}, uno)); } finally { st.ocupado--; }
+  if (run !== P.run || !vivo()) return pedirLado();
+  P.corriendo = false; marcarChoques(); P.filas.forEach((_, k) => pintarFila(k)); pintarProg(); pintarLado();
+  anunciar('Terminé la lista: ' + resumenPega());
+}
+const claves = h => { const m = Lx().mkey, t = m(h.title); return [t, m(h.slug), t.replace(/^the/, ''), t.replace(/api$/, ''), m(h.title.replace(/\s*[([].*?[)\]]\s*/g, ' '))]; };
+const distancia = (k, h) => Math.min(Lx().lev(k, Lx().mkey(h.title)), Lx().lev(k, Lx().mkey(h.slug)));
+const parecido = (k, h) => { const n = Lx().mkey(h.title); return distancia(k, h) <= Math.max(1, Math.floor(k.length / 4)) || (k.length >= 4 && n.includes(k)); };
+// dónde sí existe: con qué loaders anda en esta versión de Minecraft y en qué versiones anda con este loader (de sus versiones de verdad)
+const NOM_LD = {neoforge: 'NeoForge', forge: 'Forge', fabric: 'Fabric', quilt: 'Quilt'};
+async function dondeHay(h) {
+  let vs = []; try { vs = await MR(`/project/${enc(h.project_id || h.id)}/version?include_changelog=false`) || []; } catch (e) {}
+  const num = v => v.split('.').map(Number), cmp = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+  const ld = [...new Set(vs.filter(v => v.game_versions.includes(st.mc)).flatMap(v => v.loaders))].filter(l => NOM_LD[l]).map(l => NOM_LD[l]);
+  const mc = [...new Set(vs.filter(v => v.loaders.some(l => tipos().includes(l))).flatMap(v => v.game_versions))].filter(v => /^\d+\.\d+(\.\d+)?$/.test(v)).sort(cmp).slice(0, 3);
+  return [ld.length ? `para Minecraft ${st.mc} en ${ld.join(' y ')}` : '', mc.length ? `en ${LOADER[st.cg]} para Minecraft ${mc.join(', ')}` : ''].filter(Boolean).join(', y ');
+}
+async function resolverFila(r) {
+  const L = Lx(), k0 = L.mkey(r.c), al = L.MALIAS[k0], q = al ? al[0] : r.c, k = L.mkey(q);
+  const compat = [['project_type:mod'], ['versions:' + st.mc], tipos().map(l => 'categories:' + l)];
+  const cerca = l => l.filter(h => parecido(k, h)).sort((a, b) => distancia(k, a) - distancia(k, b));
+  const hs = (await MR(`/search?query=${enc(q)}&limit=6&index=relevance&facets=${enc(compat)}`))?.hits || [];
+  let elegido = hs.find(h => claves(h).includes(k));
+  if (elegido) { r.st = 'ok'; r.why = al?.[1]; r.cands = hs; }
+  else {
+    // ¿existe con ese nombre, pero para otra versión o loader?
+    const todo = (await MR(`/search?query=${enc(q)}&limit=5&index=relevance&facets=${enc([['project_type:mod']])}`))?.hits || [];
+    const ot = todo.find(h => claves(h).includes(k));
+    if (ot) { r.st = r.st0 = 'nover'; r.h = ot; r.hay = await dondeHay(ot); return; }
+    let c = cerca(hs);
+    if (!c.length) {
+      // mal escrito ("Sodum Extra"): la búsqueda de Modrinth no perdona errores, pero sí encuentra por cada palabra y por su principio
+      const ws = q.toLowerCase().split(/[^a-z0-9']+/).filter(w => w.length >= 3);
+      const qs = [...new Set(ws.concat(ws.map(w => w.slice(0, 3))))].filter(x => x !== q.toLowerCase()).slice(0, 4), vistos = new Map();
+      for (const x of qs) for (const h of (await MR(`/search?query=${enc(x)}&limit=10&index=relevance&facets=${enc(compat)}`))?.hits || []) vistos.set(h.project_id, h);
+      c = cerca([...vistos.values()]);
+    }
+    if (c.length) { elegido = c[0]; r.st = 'duda'; r.cands = [...c, ...hs.filter(h => !c.includes(h))].slice(0, 5); }
+    else {
+      const o2 = cerca(todo)[0];
+      if (o2) { r.st = r.st0 = 'nover'; r.h = o2; r.hay = await dondeHay(o2); return; }
+      r.st = r.st0 = 'no'; r.cands = hs.slice(0, 4); return;
+    }
+  }
+  r.st0 = r.st; r.h = elegido;
+  if (st.items.get(elegido.project_id)?.propio) { r.st = 'ya'; return; }
+  if (await agregar(elegido, 'mod', null, true)) r.id = elegido.project_id;
+  else { r.st = 'nover'; r.hay = await dondeHay(elegido); }
+}
+// el selector de un renglón dudoso: cambia el mod que se agregó (o lo saca)
+async function elegirCand(k, pid) {
+  const r = st.pega?.filas?.[k]; if (!r) return;
+  if (r.id) { quitar(r.id); r.id = null; }
+  if (!pid) { r.st = r.st0 === 'no' ? 'no' : 'skip'; r.h = r.st0 === 'no' ? null : r.h; }
+  else {
+    const h = r.cands.find(c => c.project_id === pid); r.h = h; r.st = 'look'; pintarFila(k);
+    const ok = await ocupado(() => agregar(h, 'mod', null, true));
+    if (ok) { r.id = pid; r.st = 'elegido'; } else { r.st = 'nover'; r.hay = await dondeHay(h); }
+  }
+  marcarChoques(); pintarFila(k); pintarProg(); pintarLado();
+  anunciar(r.id ? `Agregué ${r.h.title}.` : 'No agregué nada de ese renglón.');
+}
+function marcarChoques() {
+  const F = st.pega?.filas; if (!F) return; F.forEach(r => { r.choque = ''; });
+  for (const [a, b] of conflictos()) for (const r of F) { if (r.id === a.id) r.choque = b.t; else if (r.id === b.id) r.choque = a.t; }
 }

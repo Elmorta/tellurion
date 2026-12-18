@@ -20,7 +20,7 @@ Copyright (c) 2014-2018 Kent Rasmussen; Copyright (c) 2017-2022 Haowei Wen, Sean
 Copyright (c) 2020 Frederik De Bleser. https://github.com/opentypejs/opentype.js — arma en el momento la letra de Minecraft a partir de los mapas de bits del jar del usuario (`tellurion/letra-mc.js`). Licencia en `tellurion/vendor/opentype/LICENSE`.
 
 ## Pixelarticons (MIT)
-Copyright (c) 2019 Gerrit Halfmann. https://github.com/halfmage/pixelarticons — los íconos de cerrar, agregar y desplegar (`tellurion/iconos`) y el logo de Tellurion (el ícono `globe`, en blanco con la sombra del texto de Minecraft: `docs/logo`, `src-tauri/icons-tellurion`). Licencia en `tellurion/iconos/LICENSE-pixelarticons`.
+Copyright (c) 2019 Gerrit Halfmann. https://github.com/halfmage/pixelarticons — los íconos de cerrar, agregar, desplegar, tilde (`check`) y advertencia (`warning-diamond`) (`tellurion/iconos`) y el logo de Tellurion (el ícono `globe`, en blanco con la sombra del texto de Minecraft: `docs/logo`, `src-tauri/icons-tellurion`). Licencia en `tellurion/iconos/LICENSE-pixelarticons`.
 
 ## Fuentes (SIL Open Font License 1.1)
 - **Pixelify Sans**: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)

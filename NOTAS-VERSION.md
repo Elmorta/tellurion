@@ -1,5 +1,16 @@
 # Notas de versión
 
+## Tellurion 0.5.0 — pegar una lista de mods (pre-release)
+**Antes de instalar**
+- El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.
+- Sigue siendo **pre-release**: todavía no se probó en una PC limpia.
+
+**Nuevo: "Pegar lista de mods" en el creador**
+- En "Tu modpack" hay un botón para pegar una lista: un mod por renglón, separados por comas o con viñetas. Sirven nombres, links de Modrinth o de CurseForge y nombres de archivos .jar.
+- Cada uno se busca en Modrinth para tu versión y tu loader y se agrega solo, con lo que necesita.
+- El resultado va renglón por renglón: agregado, dudoso (con un selector para elegir otro) o sin agregar (no existe, o no tiene versión para tu loader: te dice para cuáles sí hay). Los conflictos se marcan en el renglón.
+- Listas largas: busca de a 4 a la vez, respeta el límite de Modrinth y muestra una barra de progreso. Hasta 300 mods por lista.
+
 ## Tellurion 0.4.0 — creador de modpacks (pre-release)
 **Antes de instalar**
 - El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.

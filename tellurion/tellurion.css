@@ -271,3 +271,19 @@ body.gui-mc .cr-barra.sin i{background:var(--mc-xp-lleno) 0 0/100% 100%;opacity:
 .ico-mundo{width:16px;height:16px;image-rendering:pixelated;vertical-align:-2px;margin-right:6px}
 @media (max-width:900px){.panel.creador .cr{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto}.cr-main{min-height:520px}.cr-iconos{grid-template-columns:repeat(auto-fill,40px)}}
 .panel .cr-filtros :is(input,select){font:inherit;font-size:15px;padding-top:7px;padding-bottom:7px}
+/* pegar una lista de mods (18/12): el cuadro es un campo de texto del juego y los resultados van sobre negro con los colores
+   del chat de Minecraft (§a verde, §e amarillo, §c rojo). Íconos de Pixelarticons (MIT): check, warning-diamond y close. */
+.cr-h3f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.cr-h3f .cr-h3{margin:0}
+.cr-pega{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.cr-pega .mp-nota{margin:0}
+.panel .cr-pt{flex:1;min-height:160px;resize:none;font:inherit;font-size:15px;line-height:1.4;padding:8px 10px;box-sizing:border-box}
+.cr-pega .cr-barra{flex:none}
+.cr-pres{flex:1;min-height:120px;overflow:auto;background:#000;border:2px solid #a0a0a0;overscroll-behavior:contain}
+.cr-pr{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;color:#e0e0e0;border-bottom:2px solid #262626}
+.cr-pr .cr-q{color:#fff;overflow-wrap:anywhere}.cr-pr small{display:block;font-size:13px;color:#c6c6c6}.cr-pr small b{color:#fff;font-weight:normal}
+.cr-pr .cr-choque{color:#ff5555}.cr-pr.esp .cr-q{color:#a0a0a0}
+.cr-pr select{max-width:230px;font-size:13px;padding:4px 26px 4px 6px}
+.cr-ic{width:16px;height:16px;align-self:start;margin-top:2px;background:currentColor;-webkit-mask:var(--ic) center/16px no-repeat;mask:var(--ic) center/16px no-repeat}
+.cr-ic:not([class*="ic-"]){background:none}
+.cr-ic.ic-check{--ic:url(tellurion/iconos/check.svg);color:#55ff55}
+.cr-ic.ic-warning-diamond{--ic:url(tellurion/iconos/warning-diamond.svg);color:#ffff55}
+.cr-ic.ic-close{--ic:url(tellurion/iconos/close.svg);color:#ff5555}

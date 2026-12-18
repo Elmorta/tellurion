@@ -30,7 +30,9 @@ goForest=function(){if(!telMods())return;closePanel();document.body.classList.re
 addEventListener('keydown',e=>{if(telMods()||!/^Arrow/.test(e.key)||e.target.closest('input,textarea,select,.cr'))return;e.stopImmediatePropagation();
   if(!panel&&$('#book').hidden&&window.escena3d){if(e.key==='ArrowLeft')escena3d.girar(-1);if(e.key==='ArrowRight')escena3d.girar(1)}},true);
 {const s=$('#goUp span');if(s)s.textContent='volvé al relojero';$('#goUp').onclick=()=>goForest()}   // el botón tenía guardado el goForest viejo
-window.__bosque={houses,view,
+// pegar una lista de mods: el mismo parser de la mesa (prototipo), que además entiende links de CurseForge
+{const c0=cleanName;cleanName=function(raw){const u=String(raw).match(/curseforge\.com\/minecraft\/mc-mods\/([^/?#\s]+)/i);return c0(u?u[1]:raw)}}
+window.__bosque={houses,view,lista:{parseList:t=>parseList(t),mkey:s=>mkey(s),lev:(a,b)=>lev(a,b),MALIAS},
   get panel(){return panel},panelOpen:()=>!!panel,openPanel:(...a)=>openPanel(...a),closePanel:(...a)=>closePanel(...a),toast:(...a)=>toast(...a),head:(...a)=>head(...a),esc:x=>esc(x),
   openHouse:(h,tab)=>openHouse(h,tab),openBuild:(...a)=>openBuild(...a),openMe:()=>openMe(),abrirObra:h=>abrirObra(h),revisarTodas:()=>revisarTodas(),
   espacio:async()=>{let L;try{L=await TH.invoke('casas_huerfanas')}catch(e){toast(String(e));return}
