@@ -10,6 +10,7 @@ Tus mundos están en la estantería de un taller de relojero. Elegís uno, tocá
 
 ## Qué hace
 - **Crear un mundo** con o sin mods, eligiendo el cargador y el bioma de tapa.
+- **Armar tu propio modpack** en dos pasos: lo básico (nombre, ícono, versión, loader) y el contenido de Modrinth (mods, resource packs, shaders y datapacks), con dependencias automáticas, aviso de conflictos y packs listos para novatos.
 - **Instalar un modpack de Modrinth** buscándolo por nombre, o **importar** uno de CurseForge, Prism o un `.mrpack`.
 - **Entrar al servidor de un amigo** pegando el link que te pasa el dueño: Tellurion baja los mismos mods que tiene el servidor y te avisa cuando cambian.
 - **Mods del mundo**: ver, agregar y sacar mods de cada mundo.
@@ -30,7 +31,7 @@ Tellurion no trae nada de Mojang adentro: los bloques y texturas del taller se l
 
 ## Primeros pasos
 1. La primera vez te ofrece **Entrar con Microsoft** (la cuenta con la que compraste el juego) o **Jugar sin cuenta**. La contraseña se escribe en la página de Microsoft, nunca en Tellurion.
-2. Tocá **Nuevo mundo** y elegí: **Crear el mío**, **Pack de Modrinth**, **Importar** o **Servidor de un amigo**.
+2. Tocá **Nuevo mundo**: se abre el creador. Elegí nombre, versión y tipo de mundo, sumá mods en el paso 2 y tocá **Crear mundo**. Abajo del paso 1 están las otras formas: **Pack listo de Modrinth**, **Importar** o **Servidor de un amigo**.
 3. Tocá **Jugar**. La primera vez tarda unos minutos mientras baja todo; las siguientes arranca enseguida.
 
 Si algo falla, el mundo tiene **Revisar el mundo** y el **Libro de arreglos**, que explican qué pasó y cómo seguir.

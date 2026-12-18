@@ -25,7 +25,7 @@ estilo.textContent = `
 .zonas .zona.jug .etiqueta-mc{display:block}
 .zonas .figura{width:100%;height:100%;image-rendering:pixelated;display:block;object-fit:contain;object-position:50% 100%}
 .zonas .pal{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);min-width:40px}
-.zonas .planeta-2d{position:absolute;image-rendering:pixelated;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,200,120,.45))}
+.zonas .planeta-2d{position:absolute;image-rendering:pixelated;transform:translate(-50%,-100%);pointer-events:none}
 #placas .placa{position:absolute;left:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;padding:1px 5px;line-height:1.25}
 .placa .mini{width:12px;height:12px;image-rendering:pixelated;vertical-align:-2px;margin-right:5px}`;
 document.head.append(estilo);
@@ -57,7 +57,7 @@ function ubicar() {
   for (const el of capa.querySelectorAll('[data-r]')) { const [x0, y0, x1, y1] = JSON.parse(el.dataset.r), [a, b] = aPx([x0, y0]), [c, d] = aPx([x1, y1]); Object.assign(el.style, {left: a + 'px', top: b + 'px', width: (c - a) + 'px', height: (d - b) + 'px'}); }
   for (const el of escena.querySelectorAll('[data-p]')) { const [a, b] = aPx(JSON.parse(el.dataset.p)); el.style.left = a + 'px'; el.style.top = b + 'px'; }
   escalonar();
-  const pl = capa.querySelector('.planeta-2d'); if (pl) pl.style.width = pl.style.height = Math.round(115 * pos.s) + 'px';
+  const pl = capa.querySelector('.planeta-2d'); if (pl) pl.style.width = pl.style.height = Math.round(72 * pos.s) + 'px';
 }
 new ResizeObserver(ubicar).observe(escena);
 
@@ -103,7 +103,7 @@ function pintar() {
   placasDiv.replaceChildren(...placas);
   for (const b of capa.querySelectorAll('.pal')) b.hidden = grupos < 2;
   const pl = capa.querySelector('.planeta-2d');
-  if (p) { const [cl, tt] = TH().txtEstado(p); cartel.innerHTML = `<b><span class="est ${cl}"></span>${esc(p.nombre)}</b><small>${esc(tt)}</small>`; cartel.hidden = false; cartel.onclick = () => TH().elegir(p); cartel.dataset.p = JSON.stringify([z.mesa[0], z.mesa[1] + 90 * z.h / 900]); cartel.style.transform = 'translate(-50%,0)'; pl.hidden = true; }
+  if (p) { const [cl, tt] = TH().txtEstado(p); const ico = TH().iconoMundo?.(p.id) || ''; cartel.innerHTML = `<b><span class="est ${cl}"></span>${esc(p.nombre)}</b><small>${esc(tt)}</small>`; cartel.hidden = false; cartel.onclick = () => TH().elegir(p); cartel.dataset.p = JSON.stringify([z.mesa[0], z.mesa[1] + 90 * z.h / 900]); cartel.style.transform = 'translate(-50%,0)'; if (ico) { if (pl.src !== ico) pl.src = ico; pl.hidden = false; } else pl.hidden = true; }
   else { cartel.hidden = true; pl.hidden = true; }
   if (nombreJug) nombreJug.textContent = TH().nick ? TH().nick() : 'Vos';
   ubicar();

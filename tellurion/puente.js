@@ -155,8 +155,15 @@ let diseñoNuevo = null;   // {d, antes}: se guarda para el primer mundo nuevo q
 const LOADER = {vanilla: 'Vanilla', neoforge: 'NeoForge', fabric: 'Fabric', forge: 'Forge', quilt: 'Quilt'};
 const mesa = {tab: 'crear', nombre: '', mc: '', cg: '', mods: [], vers: null, cargs: null, q: '', qp: ''};
 const nombreDef = () => ('Mundo de ' + nick()).slice(0, 40);
+// "Nuevo mundo" abre el creador de modpacks (tellurion/creador.js); las otras pestañas (pack listo, importar, servidor) siguen acá
+async function abrirCreador() {
+  const e = E3(); e?.banco?.(false);
+  diseñoNuevo = {d: e?.diseño ? e.diseño({}) : {}, antes: new Set(casas().map(h => h.casa.id))};   // el planetario del mundo nuevo
+  try { (await import('./creador.js')).abrirCreador(); } catch (err) { console.error('creador', err); B.toast('No pude abrir el creador: ' + (err?.message || err), 6000); }
+}
 function nuevoMundo(tab) {
-  const e = E3(), P = B.packs; mesa.tab = typeof tab === 'string' ? tab : 'crear'; // "Nuevo mundo" siempre empieza en Crear el mío
+  if (typeof tab !== 'string' || tab === 'crear') return abrirCreador();
+  const e = E3(), P = B.packs; mesa.tab = tab;
   const el = B.openPanel(B.head('Mesa del relojero', 'Un mundo nuevo y su modpack') + '<div class="tl-mesa mp"></div>', '', 'house');
   el.querySelectorAll('[data-close]').forEach(b => b.onclick = () => B.closePanel());
   const O = e?.opciones || {}, d = e?.diseño ? e.diseño({}) : {}, antes = new Set(casas().map(h => h.casa.id));
@@ -241,7 +248,7 @@ function nuevoMundo(tab) {
         <button type="button" class="choice" data-viejo="ip"><div><b>Tengo la dirección de un servidor</b><span>Por ejemplo mi.server.com. Para servidores sin mods.</span></div></button></div>`;
     }
     z.innerHTML = s;
-    z.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { mesa.tab = b.dataset.mt; pintar(); });
+    z.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { if (b.dataset.mt === 'crear') return abrirCreador(); mesa.tab = b.dataset.mt; pintar(); });
     z.querySelectorAll('[data-viejo]').forEach(b => b.onclick = () => viejo(b.dataset.viejo));
     const imp = z.querySelector('#tl-imp'); if (imp) imp.onclick = () => P.importar();
     if (mesa.tab === 'pack') { const q = z.querySelector('#tl-qp'); q.oninput = () => { mesa.qp = q.value.trim(); clearTimeout(tB); tB = setTimeout(() => buscar('pack'), 300); }; buscar('pack'); }
@@ -302,14 +309,21 @@ import('./gui-mc.js').then(m => m.cargarGui());
 import('./letra-mc.js').then(m => m.cargarLetra());
 
 let pagina = 0;
-window.TH = {mundosVisibles, protagonista, elegir, cambiarProtagonista, panelPlanos: (p, m) => p === 'nuevo' || !m ? nuevoMundo() : apariencia(m), panelCuenta: () => B.openMe(), abrirAjuste,
+// ícono del mundo (un ítem del jar, elegido en el creador): la url, o '' mientras se lee del jar (después avisa con tel-icono)
+const icoUrl = {};
+function iconoMundo(id) {
+  const n = guarda('tel-icono-' + id); if (!n) return ''; if (icoUrl[n] != null) return icoUrl[n];
+  icoUrl[n] = ''; import('./creador.js').then(m => m.iconoDe(n)).then(u => { if (u) { icoUrl[n] = u; dispatchEvent(new CustomEvent('tel-icono')); } else delete icoUrl[n]; }, () => delete icoUrl[n]);
+  return '';
+}
+window.TH = {mundosVisibles, protagonista, elegir, nuevoMundo: t => nuevoMundo(t), iconoMundo, cambiarProtagonista, panelPlanos: (p, m) => p === 'nuevo' || !m ? nuevoMundo() : apariencia(m), panelCuenta: () => B.openMe(), abrirAjuste,
   nick, skin, txtEstado, colorDeNombre, sonidoEngranajes, tic, get pagina() { return pagina; }, set pagina(v) { pagina = v; }, get panelAbierto() { return B.panelOpen(); }, get sel() { return null; }};
 
 // cambios de las casas (ping, obra, amigos) y del nombre -> repintar el taller
 let antes = '';
 const firma = () => casas().map(h => [h.casa.id, h.state, h.online, h.dormido, h.calor, h.jug, (h.nombres || []).join(','), h.name, h.paso, h.linea, B.RUN[h.casa.id]?.activo].join('~')).join('|') + nick();
 const repintar = () => { if (document.hidden) return; const f = firma(); if (f === antes) return; antes = f; pintarBarra(); E3()?.pintar(); };
-addEventListener('th-casas', repintar); setInterval(repintar, 3000); document.addEventListener('visibilitychange', repintar);
+addEventListener('th-casas', repintar); addEventListener('tel-icono', () => { antes = ''; repintar(); }); setInterval(repintar, 3000); document.addEventListener('visibilitychange', repintar);
 
 // ---------- objetos: la lista para tocar sin buscar en 3D ----------
 const verObj = $('#ver-objetos'), listaObj = $('#lista-objetos');

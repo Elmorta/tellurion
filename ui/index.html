@@ -1334,6 +1334,78 @@ body.tellurion.letra-mc .panel .ph h2{font-size:24px;line-height:1.15}
 body.tellurion.letra-mc .panel .ph h2 small{font-family:var(--f-ui);font-size:13px;margin-top:4px}
 body.tellurion.letra-mc .panel :is(.btn,.btn.lamp,.seg button,.x,.lnkb,.lever,.lbl,.choice b,.skin){font-size:16px}
 body.tellurion.letra-mc #tel .etiqueta-mc b,body.tellurion.letra-mc #tel .etiqueta-mc.jugador{font-size:16px}
+
+/* ---- creador de mundos (tellurion/creador.js): pantalla ancha como "Crear mundo" de Minecraft; pestañas, slider y barra de experiencia del jar ---- */
+body.tellurion .panel.creador{left:0;right:0;margin:0 auto;width:min(1180px,calc(100vw - 32px));height:calc(100dvh - 158px);max-height:none;display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:1501px){body.tellurion .panel.creador{height:calc(100dvh - 96px)}}
+.panel.creador .cr{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);align-items:stretch;gap:14px}
+.panel.creador .cr>:is(.cr-main,.cr-lado){height:100%;min-height:0;box-sizing:border-box}
+.panel.creador .cr-vivo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cr-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.cr-cuerpo{flex:1;min-height:0;display:flex;flex-direction:column;background:rgba(0,0,0,.08);padding:10px 12px;border:2px solid #555;border-top:0}
+.cr-paso1{overflow:auto;min-height:0;flex:1;padding-right:4px}
+.cr-tabs{display:flex;gap:2px;align-items:flex-end;flex-wrap:wrap}
+.cr-tab{font:inherit;font-family:var(--f-pixel);font-size:16px;color:#e0e0e0;text-shadow:2px 2px 0 #3f3f3f;cursor:pointer;min-width:120px;height:30px;padding:2px 14px 0;
+  background:#5d5d5d;border:2px solid #000;border-bottom:0;box-shadow:inset 2px 2px 0 #8b8b8b}
+.cr-tab[aria-selected=true]{color:#fff;background:#8b8b8b;height:34px;box-shadow:inset 2px 2px 0 #c6c6c6}
+.cr-tab:is(:hover,:focus-visible){color:#ffffa0}.cr-tab:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.cr-tab[aria-disabled=true]{color:#a0a0a0;cursor:default}
+body.gui-mc .cr-tab{background:none;box-shadow:none;border:4px solid transparent;border-bottom:0;border-image:var(--mc-tab) 2 2 0 2 fill / 4px 4px 0 4px stretch;image-rendering:pixelated}
+body.gui-mc .cr-tab:hover{border-image-source:var(--mc-tab-hi)}
+body.gui-mc .cr-tab[aria-selected=true]{border-image-source:var(--mc-tab-sel)}
+.cr-tipos{margin:0 -12px 10px;padding:0 12px;border-bottom:2px solid #555}
+.cr-pasos .cr-tab{min-width:160px}
+.cr-iconos{display:grid;grid-template-columns:repeat(10,40px);gap:4px;margin-bottom:6px}
+.cr-slot{width:40px;height:40px;padding:3px;cursor:pointer;background:#8b8b8b;border:0;box-shadow:inset 2px 2px 0 #373737,inset -2px -2px 0 #fff}
+.cr-slot img{width:32px;height:32px;image-rendering:pixelated;display:block}
+.cr-slot:hover{background:#a0a0a0}.cr-slot[aria-checked=true]{outline:3px solid #fff;outline-offset:0;background:#c6c6c6}.cr-slot:focus-visible{outline:3px solid #ffffa0}
+.cr-cgs{gap:6px}
+.cr-avanzado{margin:12px 0;padding:6px 10px;border:2px solid #8b8b8b}.cr-avanzado summary{cursor:pointer}
+.cr-java{flex:1 1 260px;font-size:13px;color:#404040;word-break:break-all}
+.cr-slider{-webkit-appearance:none;appearance:none;flex:1 1 220px;height:40px;margin:0;background:#000;border:2px solid #a0a0a0;cursor:pointer}
+.cr-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:40px;background:#c6c6c6;border:2px solid #000;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #555}
+body.gui-mc .cr-slider{background:none;border:2px solid transparent;border-image:var(--mc-slider) 1 fill / 2px stretch;image-rendering:pixelated}
+body.gui-mc .cr-slider::-webkit-slider-thumb{background:var(--mc-manija) 0 0/100% 100%;border:0;box-shadow:none;image-rendering:pixelated}
+body.gui-mc .cr-slider:is(:hover,:focus-visible)::-webkit-slider-thumb{background-image:var(--mc-manija-hi)}
+.cr-slider:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.cr-pie{margin-top:12px;display:flex;justify-content:flex-end}
+.cr-atajos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.cr-atajos .lbl{margin:0 4px 0 0}.cr-atajos .mp-nota{flex-basis:100%;margin:0}
+.panel .cr-filtros{margin-bottom:4px;flex-wrap:nowrap}.panel .cr-filtros select{flex:0 1 210px;width:auto;min-width:0}
+.panel .cr-buscar{flex:1 1 220px;width:auto;min-width:0;padding-left:30px!important}
+body.gui-mc .panel .cr-buscar{background-image:var(--mc-lupa)!important;background-repeat:no-repeat!important;background-position:9px center!important;background-size:12px 12px!important;image-rendering:pixelated}
+.cr-lista{flex:1;min-height:180px;overflow:auto;position:relative;background:#000;border:2px solid #a0a0a0;overscroll-behavior:contain}
+.cr-alto{position:relative}
+.cr-alto>.mp-nota{color:#e0e0e0;padding:10px 12px;margin:0}
+.cr-fila{position:absolute;left:0;right:0;height:78px;box-sizing:border-box;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;color:#e0e0e0;border:2px solid transparent}
+.cr-fila:hover,.cr-fila:focus-within{border-color:#808080}.cr-fila.ya{border-color:#fff}
+.cr-fila img,.cr-fila>i{width:48px;height:48px;object-fit:cover;display:block;background:#373737}
+.cr-fila b{color:#fff}.cr-autor{font-size:12px;color:#a0a0a0}
+.cr-fila small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#c6c6c6}
+.cr-fila .mp-dl{color:#a0a0a0;opacity:1}.cr-fila .mp-dl b{color:#80ff80;font-weight:normal}
+.cr-mas{position:absolute;left:12px;color:#a0a0a0}
+.cr-lado{overflow:auto;min-height:0;padding:10px 12px;background:rgba(0,0,0,.08);border:2px solid #555;display:flex;flex-direction:column;gap:6px}
+.cr-tit{display:flex;gap:10px;align-items:center}.cr-tit img{width:32px;height:32px;image-rendering:pixelated}.cr-tit b{display:block;color:#404040;font-family:var(--f-pixel);font-size:16px}.cr-tit small{color:#505050;font-size:13px}
+.cr-h3{margin:4px 0 0;font-family:var(--f-pixel);font-size:16px;color:#404040}
+.cr-grupo ul{list-style:none;margin:2px 0 6px;padding:0}
+.cr-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:2px solid #a0a0a0}
+.cr-item img,.cr-item>i{width:32px;height:32px;object-fit:cover;display:block;background:#373737}
+.cr-item b{display:block;font-size:14px;color:#202020;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-item small{display:block;font-size:12px;color:#505050}
+.cr-item .cr-ver{margin-top:3px;font-size:12px!important;padding:2px 24px 2px 6px!important;max-width:100%}
+.cr-item.auto b{color:#505050}
+.cr-quitar{padding:2px 8px!important;font-size:14px!important}
+.cr-total{margin:4px 0;color:#404040}
+.cr-acciones{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding:8px 0 2px;position:sticky;bottom:-10px;background:#c6c6c6;box-shadow:0 -2px 0 #a0a0a0}.cr-acciones #cr-crear{width:100%;min-height:40px}
+.cr-prog{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:6px;color:#404040}.cr-prog small{color:#505050;word-break:break-all}
+.cr-barra{height:10px;background:#000;border:2px solid #000;position:relative}
+.cr-barra i{display:block;height:100%;background:#80ff20}
+.cr-barra.sin i{background:repeating-linear-gradient(90deg,#80ff20 0 12px,#3a7a10 12px 24px)}
+body.gui-mc .cr-barra{border:0;background:var(--mc-xp) 0 0/100% 100%;image-rendering:pixelated}
+body.gui-mc .cr-barra i{background:var(--mc-xp-lleno) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+body.gui-mc .cr-barra.sin i{background:var(--mc-xp-lleno) 0 0/100% 100%;opacity:.55}
+.ico-mundo{width:16px;height:16px;image-rendering:pixelated;vertical-align:-2px;margin-right:6px}
+@media (max-width:900px){.panel.creador .cr{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto}.cr-main{min-height:520px}.cr-iconos{grid-template-columns:repeat(auto-fill,40px)}}
+.panel .cr-filtros :is(input,select){font:inherit;font-size:15px;padding-top:7px;padding-bottom:7px}
 </style>
 <div id="tel">
 <div id="escena" aria-label="Taller del relojero en 3D: el mundo elegido sobre la mesa y la estantería giratoria con los demás">
@@ -6431,7 +6503,7 @@ const telAviso=()=>{if(telT)return;telT=setTimeout(()=>{telT=0;window.dispatchEv
 {const f=goTaller;goTaller=function(){if(!TEL_PASE&&!telMods())return;(window.__telMallas||[]).splice(0).forEach(m=>m());document.body.classList.add('mods');f()}}
 goForest=function(){if(!telMods())return;closePanel();document.body.classList.remove('mods');view.mode='forest';view.sub=null;dive=null;setWhere();telAviso()};
 // las flechas son del taller (girar la estantería); el bosque solo las usa en el taller de mods
-addEventListener('keydown',e=>{if(telMods()||!/^Arrow/.test(e.key)||e.target.closest('input,textarea,select'))return;e.stopImmediatePropagation();
+addEventListener('keydown',e=>{if(telMods()||!/^Arrow/.test(e.key)||e.target.closest('input,textarea,select,.cr'))return;e.stopImmediatePropagation();
   if(!panel&&$('#book').hidden&&window.escena3d){if(e.key==='ArrowLeft')escena3d.girar(-1);if(e.key==='ArrowRight')escena3d.girar(1)}},true);
 {const s=$('#goUp span');if(s)s.textContent='volvé al relojero';$('#goUp').onclick=()=>goForest()}   // el botón tenía guardado el goForest viejo
 window.__bosque={houses,view,
@@ -6499,6 +6571,16 @@ window.__bosque={houses,view,
      return TH.invoke('pack_casa',{nombre,cargador:ldr(D.ver).toLowerCase(),minecraft:mcv(D.ver),archivos:r.archivos||[],reusar:null,prueba:false,textos:r.textos||[]})})
    .then(c=>{if(c)try{localStorage.setItem('tel-inst-'+D.name,c.id)}catch(e){}return c})};
  P.packModrinth=(slug,titulo,version)=>armar(-1,titulo,'pack',()=>TH.invoke('pack_modrinth',{proyecto:slug,version:version||null}));
+ // creador de modpacks (tellurion/creador.js): llega con los archivos ya resueltos por pack_resolver; acá se arma el mundo como cualquier pack
+ P.textosPara=(arch,lo,mc)=>{const T=[],rp=arch.filter(a=>a.carpeta==='resourcepacks'),sh=arch.find(a=>a.carpeta==='shaderpacks');
+   if(rp.length)T.push({ruta:'options.txt',texto:'version:'+(DATAVER[mc]||4600)+'\nresourcePacks:'+JSON.stringify(['vanilla',lo==='fabric'||lo==='quilt'?'fabric':'mod_resources',...rp.map(a=>'file/'+a.archivo)])+'\n',lado:'cliente'});
+   if(sh){const ir=arch.some(a=>a.slug==='oculus')?'oculus':'iris';T.push({ruta:`config/${ir}.properties`,texto:`enableShaders=true\nshaderPack=${sh.archivo}\n`,lado:'cliente'})}
+   return T};
+ // armar() enfoca el árbol libre y eso cierra el panel abierto: se deja enfocado de antemano así el creador sigue a la vista con su barra
+ const libreQuieto=()=>{const i=libre();if(i>=0)view.focus=i;return i};
+ P.crearConArchivos=(nombre,lo,mc,archivos,textos)=>{const usados=new Set(houses.filter(h=>h.casa).map(h=>h.casa.nombre));let n=nombre,k=2;while(usados.has(n))n=nombre+' '+k++;
+   return armar(libreQuieto(),n,'pack',()=>TH.invoke('pack_casa',{nombre:n,cargador:lo,minecraft:mc,archivos,reusar:null,prueba:false,textos}))};
+ P.vanillaQuieto=(nombre,mc)=>armar(libreQuieto(),nombre,'solo',()=>TH.invoke('casa_mundo_nuevo',{nombre,minecraft:mc,cargador:'vanilla'}));
  P.borrador=h=>{const L=mesa.drafts;for(let i=0;i<L.length;i++){const x=P.instancia(L[i]);if(x&&x.casa&&h.casa&&x.casa.id===h.casa.id)return i}return -1};
  // un mundo importado o traído de otro launcher pasa a tener su modpack: sus jars se reconocen en Modrinth por sha1;
  // los que no están quedan en la carpeta y "Actualizar todo" no los toca

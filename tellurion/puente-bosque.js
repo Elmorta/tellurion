@@ -27,7 +27,7 @@ const telAviso=()=>{if(telT)return;telT=setTimeout(()=>{telT=0;window.dispatchEv
 {const f=goTaller;goTaller=function(){if(!TEL_PASE&&!telMods())return;(window.__telMallas||[]).splice(0).forEach(m=>m());document.body.classList.add('mods');f()}}
 goForest=function(){if(!telMods())return;closePanel();document.body.classList.remove('mods');view.mode='forest';view.sub=null;dive=null;setWhere();telAviso()};
 // las flechas son del taller (girar la estantería); el bosque solo las usa en el taller de mods
-addEventListener('keydown',e=>{if(telMods()||!/^Arrow/.test(e.key)||e.target.closest('input,textarea,select'))return;e.stopImmediatePropagation();
+addEventListener('keydown',e=>{if(telMods()||!/^Arrow/.test(e.key)||e.target.closest('input,textarea,select,.cr'))return;e.stopImmediatePropagation();
   if(!panel&&$('#book').hidden&&window.escena3d){if(e.key==='ArrowLeft')escena3d.girar(-1);if(e.key==='ArrowRight')escena3d.girar(1)}},true);
 {const s=$('#goUp span');if(s)s.textContent='volvé al relojero';$('#goUp').onclick=()=>goForest()}   // el botón tenía guardado el goForest viejo
 window.__bosque={houses,view,
@@ -95,6 +95,16 @@ window.__bosque={houses,view,
      return TH.invoke('pack_casa',{nombre,cargador:ldr(D.ver).toLowerCase(),minecraft:mcv(D.ver),archivos:r.archivos||[],reusar:null,prueba:false,textos:r.textos||[]})})
    .then(c=>{if(c)try{localStorage.setItem('tel-inst-'+D.name,c.id)}catch(e){}return c})};
  P.packModrinth=(slug,titulo,version)=>armar(-1,titulo,'pack',()=>TH.invoke('pack_modrinth',{proyecto:slug,version:version||null}));
+ // creador de modpacks (tellurion/creador.js): llega con los archivos ya resueltos por pack_resolver; acá se arma el mundo como cualquier pack
+ P.textosPara=(arch,lo,mc)=>{const T=[],rp=arch.filter(a=>a.carpeta==='resourcepacks'),sh=arch.find(a=>a.carpeta==='shaderpacks');
+   if(rp.length)T.push({ruta:'options.txt',texto:'version:'+(DATAVER[mc]||4600)+'\nresourcePacks:'+JSON.stringify(['vanilla',lo==='fabric'||lo==='quilt'?'fabric':'mod_resources',...rp.map(a=>'file/'+a.archivo)])+'\n',lado:'cliente'});
+   if(sh){const ir=arch.some(a=>a.slug==='oculus')?'oculus':'iris';T.push({ruta:`config/${ir}.properties`,texto:`enableShaders=true\nshaderPack=${sh.archivo}\n`,lado:'cliente'})}
+   return T};
+ // armar() enfoca el árbol libre y eso cierra el panel abierto: se deja enfocado de antemano así el creador sigue a la vista con su barra
+ const libreQuieto=()=>{const i=libre();if(i>=0)view.focus=i;return i};
+ P.crearConArchivos=(nombre,lo,mc,archivos,textos)=>{const usados=new Set(houses.filter(h=>h.casa).map(h=>h.casa.nombre));let n=nombre,k=2;while(usados.has(n))n=nombre+' '+k++;
+   return armar(libreQuieto(),n,'pack',()=>TH.invoke('pack_casa',{nombre:n,cargador:lo,minecraft:mc,archivos,reusar:null,prueba:false,textos}))};
+ P.vanillaQuieto=(nombre,mc)=>armar(libreQuieto(),nombre,'solo',()=>TH.invoke('casa_mundo_nuevo',{nombre,minecraft:mc,cargador:'vanilla'}));
  P.borrador=h=>{const L=mesa.drafts;for(let i=0;i<L.length;i++){const x=P.instancia(L[i]);if(x&&x.casa&&h.casa&&x.casa.id===h.casa.id)return i}return -1};
  // un mundo importado o traído de otro launcher pasa a tener su modpack: sus jars se reconocen en Modrinth por sha1;
  // los que no están quedan en la carpeta y "Actualizar todo" no los toca

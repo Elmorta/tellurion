@@ -6,6 +6,10 @@ use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+/// User-Agent genérico (Modrinth pide uno que identifique la app): sin datos de quien lo usa.
+#[cfg(tellurion)]
+pub const AGENTE: &str = concat!("Tellurion/", env!("CARGO_PKG_VERSION"));
+#[cfg(not(tellurion))]
 pub const AGENTE: &str = concat!("treehouse-launcher/", env!("CARGO_PKG_VERSION"));
 
 pub fn cliente() -> &'static reqwest::blocking::Client {

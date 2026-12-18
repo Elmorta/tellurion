@@ -4,7 +4,11 @@
 const inv = window.__TAURI__?.core?.invoke;
 const G = 'assets/minecraft/textures/gui/';
 const S = {boton: 'sprites/widget/button', 'boton-hi': 'sprites/widget/button_highlighted', 'boton-off': 'sprites/widget/button_disabled',
-  campo: 'sprites/widget/text_field', 'campo-hi': 'sprites/widget/text_field_highlighted', panel: 'demo_background'};
+  campo: 'sprites/widget/text_field', 'campo-hi': 'sprites/widget/text_field_highlighted', panel: 'demo_background',
+  // creador de mundos: pestañas, slider, barra de experiencia (progreso) y la lupa del buscador
+  tab: 'sprites/widget/tab', 'tab-sel': 'sprites/widget/tab_selected', 'tab-hi': 'sprites/widget/tab_highlighted',
+  slider: 'sprites/widget/slider', manija: 'sprites/widget/slider_handle', 'manija-hi': 'sprites/widget/slider_handle_highlighted',
+  xp: 'sprites/hud/experience_bar_background', 'xp-lleno': 'sprites/hud/experience_bar_progress', lupa: 'sprites/icon/search'};
 const recortar = (src, w, h) => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h;
   c.getContext('2d').drawImage(i, 0, 0); ok(c.toDataURL()); }; i.onerror = () => ok(null); i.src = src; });
 export async function cargarGui(n = 0) {

@@ -121,7 +121,16 @@ pub fn pack_resolver(app: AppHandle, mods: Vec<String>, cargador: String, minecr
         }
         let loaders: Vec<&str> = if carpeta == "shaderpacks" { vec!["iris"] } else { vec!["minecraft"] };
         let titulo = o["nombre"].as_str().unwrap_or(slug);
-        match mejor_version_con(slug, &loaders, &minecraft)?.and_then(|v| archivo_de(&v, slug, titulo)) {
+        // el creador puede fijar la versión elegida a mano (tiene que ser de ese proyecto y de esa versión de Minecraft)
+        let fija = o["version"].as_str().and_then(|vid| red::modrinth(&format!("/version/{}", extra::urlencode(vid)), None).ok()).filter(|v| {
+            v["game_versions"].as_array().is_some_and(|g| g.iter().any(|x| x.as_str() == Some(minecraft.as_str())))
+                && (v["project_id"].as_str() == Some(slug) || o["proyecto"].as_str().is_some_and(|p| v["project_id"].as_str() == Some(p)))
+        });
+        let elegida = match fija {
+            Some(v) => Some(v),
+            None => mejor_version_con(slug, &loaders, &minecraft)?,
+        };
+        match elegida.and_then(|v| archivo_de(&v, slug, titulo)) {
             Some(mut a) => {
                 a["carpeta"] = json!(carpeta);
                 a["cliente"] = json!("required");

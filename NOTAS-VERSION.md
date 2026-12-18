@@ -1,5 +1,22 @@
 # Notas de versión
 
+## Tellurion 0.4.0 — creador de modpacks (pre-release)
+**Antes de instalar**
+- El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.
+- Sigue siendo **pre-release**: todavía no se probó en una PC limpia.
+
+**Nuevo: "Nuevo mundo" abre un creador de modpacks**
+- Paso 1: nombre, ícono (un ítem del juego), versión de Minecraft y tipo de mundo (Sin mods, NeoForge, Fabric o Quilt). La versión del loader se elige sola. Opciones avanzadas plegadas: memoria y Java.
+- Paso 2: buscador de Modrinth con pestañas Mods, Resource packs, Shaders y Datapacks, filtros por categoría y orden por descargas o actualización. Solo muestra lo que anda con tu versión y tu loader.
+- Al costado, "Tu modpack": lo elegido, el tamaño total, quitar o cambiar de versión. Las dependencias se suman solas y los conflictos se avisan antes de crear.
+- Packs listos para empezar: Rendimiento, Shaders y Calidad de vida (mods populares de Modrinth).
+- Crear: barra de progreso; cada archivo se baja de Modrinth y se revisa que llegue entero (si se corta, reintenta). Al terminar, Jugar. También exporta e importa .mrpack.
+- Se maneja con teclado (Tab y flechas).
+
+**Límites conocidos**
+- Los datapacks que aparecen son los que vienen también como mod (así andan en todos los mundos).
+- CurseForge no está como fuente de búsqueda: su API pide una clave por app. Los .zip exportados de CurseForge se siguen importando.
+
 ## Tellurion 0.3.1 — se ve como Minecraft (pre-release)
 **Antes de instalar**
 - El instalador **no tiene firma de código**: Windows va a mostrar "Windows protegió tu PC" (SmartScreen). Tocá **Más información → Ejecutar de todas formas**. Las actualizaciones sí van firmadas.

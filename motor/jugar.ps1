@@ -6314,9 +6314,17 @@ try {
 
     Titulo 'Revisando Java'
     $javaMinimo = Get-JavaMinimo -Manifiesto $manifiesto -CarpetaJuego $carpetaJuego
-    $javaExe = Buscar-Java -Minimo $javaMinimo
-    if (-not $javaExe) { $javaExe = Conseguir-Java -Minimo $javaMinimo -CarpetaJuego $carpetaJuego }
-    else { Ok "Uso el Java que ya tenías instalado: $javaExe" }
+    $javaExe = $null
+    # Java elegido a mano en las opciones avanzadas del mundo: se usa si existe y alcanza la versión que pide el juego
+    $javaPropio = try { [string](Leer-ConfigCruda).javaExe } catch { '' }
+    if ($javaPropio -and (Test-Path -LiteralPath $javaPropio -PathType Leaf)) {
+        $vp = Obtener-VersionJava -RutaJava $javaPropio
+        if ($vp -and $vp -ge $javaMinimo) { $javaExe = $javaPropio; Ok "Uso el Java que elegiste: $javaExe" }
+        else { Advertencia "El Java que elegiste es el $vp y este juego pide el $javaMinimo o más nuevo: uso otro." }
+    }
+    if (-not $javaExe) { $javaExe = Buscar-Java -Minimo $javaMinimo
+        if (-not $javaExe) { $javaExe = Conseguir-Java -Minimo $javaMinimo -CarpetaJuego $carpetaJuego }
+        else { Ok "Uso el Java que ya tenías instalado: $javaExe" } }
 
     Instalar-Cargador -Manifiesto $manifiesto -CarpetaJuego $carpetaJuego -JavaExe $javaExe -Enlace $enlaceFtp
 

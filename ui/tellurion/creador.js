@@ -1,0 +1,425 @@
+// Creador de modpacks: "Nuevo mundo" abre esto. Paso 1 (lo básico) y paso 2 (contenido de Modrinth), con "Tu modpack" al costado.
+// Experiencia de uso tomada como referencia de Modrinth App (crear instancia y agregar contenido) y del diálogo "Agregar mods" de
+// Prism Launcher; no hay código de ellos (son GPL). Lo visual sale del jar de Minecraft (botones, pestañas, slider, barra de
+// experiencia, íconos de ítems), Pixelarticons (MIT) y la letra del juego.
+// Red: todo pasa por modrinth_pedir (Rust: User-Agent genérico y respeta el rate-limit); los archivos se bajan de cdn.modrinth.com
+// verificando el sha1 (pack_casa), con reintentos.
+const B = () => window.__bosque, P = () => B().packs, TH = () => window.TH, esc = s => B().esc(String(s ?? ''));
+const inv = (c, a) => window.__TAURI__.core.invoke(c, a), oir = (e, f) => window.__TAURI__.event.listen(e, f);
+const enc = x => encodeURIComponent(typeof x === 'string' ? x : JSON.stringify(x));
+const MR = ruta => P().buscar(ruta);
+
+const LOADER = {vanilla: 'Sin mods', neoforge: 'NeoForge', fabric: 'Fabric', quilt: 'Quilt'};
+const AYUDA = {vanilla: 'El Minecraft de siempre, sin agregados. No lleva contenido extra.',
+  neoforge: 'La mayoría de los mods grandes (Create, Mekanism, Farmer\'s Delight). Si no sabés cuál elegir, este.',
+  fabric: 'Mods livianos y rápidos; Sodium e Iris nacieron acá.', quilt: 'Parecido a Fabric y usa casi todos sus mods.'};
+const TIPOS = [['mod', 'Mods'], ['resourcepack', 'Resource packs'], ['shader', 'Shaders'], ['datapack', 'Datapacks']];
+const NOTA = {mod: 'Cambian o suman cosas al juego.', resourcepack: 'Cambian cómo se ven los bloques y los ítems; no tocan el juego.',
+  shader: 'Luces, sombras y agua. Se suma Iris (u Oculus) solo. Piden una placa de video que ande bien.',
+  datapack: 'Solo aparecen los que vienen también como mod: así andan en todos los mundos que crees.'};
+const CATS = {
+  mod: [['', 'Todas las categorías'], ['adventure', 'Aventura'], ['decoration', 'Decoración'], ['equipment', 'Equipamiento'], ['food', 'Comida'], ['game-mechanics', 'Mecánicas'],
+    ['library', 'Librerías'], ['magic', 'Magia'], ['management', 'Gestión'], ['mobs', 'Criaturas'], ['optimization', 'Rendimiento'], ['storage', 'Almacenamiento'],
+    ['technology', 'Tecnología'], ['transportation', 'Transporte'], ['utility', 'Utilidades'], ['worldgen', 'Generación de mundo']],
+  resourcepack: [['', 'Todas las categorías'], ['vanilla-like', 'Parecido al original'], ['realistic', 'Realista'], ['simplistic', 'Simple'], ['themed', 'Temático'],
+    ['tweaks', 'Retoques'], ['utility', 'Útiles'], ['combat', 'Combate'], ['decoration', 'Decoración'], ['modded', 'Para mods']],
+  shader: [['', 'Todas las categorías'], ['vanilla-like', 'Parecido al original'], ['semi-realistic', 'Semirrealista'], ['realistic', 'Realista'], ['fantasy', 'Fantasía'],
+    ['cartoon', 'Caricatura'], ['potato', 'Para compus lentas'], ['low', 'Livianos'], ['medium', 'Medianos'], ['high', 'Pesados']]};
+CATS.datapack = CATS.mod;
+const ORDEN = [['downloads', 'Más descargados'], ['updated', 'Recién actualizados'], ['relevance', 'Más parecidos a lo que buscás']];
+// atajos para novatos: listas de mods populares de Modrinth (de decenas a cientos de millones de descargas cada uno, dic. 2026).
+// Cada fila es una lista de alternativas: va la primera que tenga versión para el loader y el Minecraft elegidos.
+const ATAJOS = [
+  {k: 'rendimiento', t: 'Rendimiento', d: 'Más FPS y menos memoria: Sodium (o Embeddium), Lithium, FerriteCore, Entity Culling, ImmediatelyFast y ModernFix.',
+    mods: [['sodium', 'embeddium'], ['lithium'], ['ferrite-core'], ['entityculling'], ['immediatelyfast'], ['modernfix']]},
+  {k: 'shaders', t: 'Shaders', d: 'Luces y sombras: Iris (u Oculus) con el shader Complementary Reimagined.', mods: [['iris', 'oculus']], shader: 'complementary-reimagined'},
+  {k: 'vida', t: 'Calidad de vida', d: 'JEI (recetas), Jade (qué estás mirando), AppleSkin (comida), Mouse Tweaks, Xaero\'s Minimap y Controlling (buscar teclas).',
+    mods: [['jei'], ['jade'], ['appleskin'], ['mouse-tweaks'], ['xaeros-minimap'], ['controlling']]}];
+// íconos del mundo: ítems del propio jar de Minecraft (no vienen en Tellurion)
+const ITEMS = ['diamond_pickaxe', 'iron_sword', 'bow', 'fishing_rod', 'compass_00', 'clock_00', 'map', 'book', 'spyglass', 'lantern',
+  'apple', 'golden_apple', 'cake', 'emerald', 'diamond', 'redstone', 'ender_pearl', 'ender_eye', 'nether_star', 'totem_of_undying'];
+const RUTA_ITEM = n => `assets/minecraft/textures/item/${n}.png`;
+const ALTO = 78;   // alto fijo de cada fila de resultados: la lista se dibuja por partes (virtualizada)
+
+let el = null, z = null;
+const st = {paso: 1, nombre: '', icono: 'diamond_pickaxe', mc: '', cg: 'neoforge', vers: null, cargs: null, ram: 0, ramMax: 16, java: '',
+  tab: 'mod', q: '', cat: '', ord: 'downloads', items: new Map(), avisos: [], ocupado: 0, creando: null};
+const res = {hits: [], total: 0, id: 0, cargando: false, error: '', foco: -1};
+const cacheV = new Map(), cacheP = new Map(), iconos = {};
+const vivo = () => el && el.isConnected;
+const tipos = () => st.cg === 'quilt' ? ['quilt', 'fabric'] : [st.cg];
+const nombreDef = () => ('Mundo de ' + (B().jugador || 'Vos')).slice(0, 40);
+const miles = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' mil' : String(n || 0);
+const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' MB';
+const hace = f => { const d = Math.round((Date.now() - Date.parse(f)) / 864e5); return !(d >= 0) ? '' : d < 1 ? 'hoy' : d === 1 ? 'ayer' : d < 60 ? `hace ${d} días` : d < 730 ? `hace ${Math.round(d / 30)} meses` : `hace ${Math.round(d / 365)} años`; };
+const opciones = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const anunciar = t => { const a = el?.querySelector('.cr-vivo'); if (a) a.textContent = t; };
+const leerIconos = async () => { if (iconos._ok) return; try { const v = await inv('mc_leer', {rutas: ITEMS.map(RUTA_ITEM)}); ITEMS.forEach((n, i) => { if (v[i]) iconos[n] = v[i]; }); iconos._ok = v.some(Boolean); } catch (e) {} };
+export const iconoDe = async n => { if (!n) return ''; if (!iconos._ok) await leerIconos(); return iconos[n] || ''; };
+
+export async function abrirCreador() {
+  el = B().openPanel(B().head('Nuevo mundo', 'Armá tu modpack en dos pasos') + '<div class="cr" role="region" aria-label="Creador de mundos"></div><p class="cr-vivo" aria-live="polite"></p>', 'creador', 'house');
+  z = el.querySelector('.cr');
+  if (st.creando && (st.creando.listo || st.creando.error)) st.creando = null;   // lo terminado no se vuelve a mostrar
+  if (!st.nombre) st.nombre = nombreDef();
+  pintar(); leerIconos().then(() => vivo() && st.paso === 1 && pintar());
+  try { const k = await inv('compu'); st.ramMax = Math.max(4, Math.floor((k.ramGB || 8) - 2)); } catch (e) {}
+  pedirVersiones();
+}
+
+async function pedirVersiones() {
+  try { if (!st.vers) { st.vers = await P().versiones(); if (!st.mc) st.mc = st.vers.includes('1.21.1') ? '1.21.1' : st.vers[0]; } } catch (e) { st.vers = null; }
+  try { st.cargs = (await P().cargadores(st.mc) || []).filter(x => LOADER[x.id] && x.id !== 'vanilla'); } catch (e) { st.cargs = []; }
+  if (st.cg !== 'vanilla' && !st.cargs.some(x => x.id === st.cg)) st.cg = st.cargs[0]?.id || 'vanilla';
+  if (vivo()) pintar();
+}
+
+/* ------------------------------------------------------------------------------------------------------------- dibujo -- */
+function pintar() {
+  if (!vivo()) return;
+  const enMain = z.querySelector('.cr-main'), foco = document.activeElement?.id;
+  z.innerHTML = `<div class="cr-main">
+      <div class="cr-tabs cr-pasos" role="tablist" aria-label="Pasos">
+        <button type="button" role="tab" id="cr-p1" class="cr-tab" aria-selected="${st.paso === 1}" tabindex="${st.paso === 1 ? 0 : -1}">1. Lo básico</button>
+        <button type="button" role="tab" id="cr-p2" class="cr-tab" aria-selected="${st.paso === 2}" tabindex="${st.paso === 2 ? 0 : -1}" ${st.cg === 'vanilla' ? 'aria-disabled="true" title="Sin mods no lleva contenido extra"' : ''}>2. Contenido</button>
+      </div>
+      <div class="cr-cuerpo">${st.paso === 1 ? paso1() : paso2()}</div>
+    </div>
+    <aside class="cr-lado" aria-label="Tu modpack">${lado()}</aside>`;
+  conectar();
+  if (foco && z.querySelector('#' + foco)) z.querySelector('#' + foco).focus(); else if (!enMain) z.querySelector('#cr-nom')?.focus();
+}
+
+function paso1() {
+  const vs = st.vers || [], c = (st.cargs || []).find(x => x.id === st.cg);
+  const ico = ITEMS.map((n, i) => `<button type="button" role="radio" class="cr-slot" data-ico="${n}" aria-checked="${st.icono === n}" tabindex="${st.icono === n ? 0 : -1}" aria-label="${n.replace(/_0+$/, '').replace(/_/g, ' ')}">${iconos[n] ? `<img src="${iconos[n]}" alt="">` : ''}</button>`).join('');
+  const lds = ['vanilla', ...(st.cargs || []).map(x => x.id)];
+  return `<div class="cr-paso1">
+    <label class="lbl" for="cr-nom">Nombre del mundo</label><input class="in" id="cr-nom" maxlength="40" value="${esc(st.nombre)}" autocomplete="off">
+    <span class="lbl" id="cr-ico-l">Ícono</span>
+    ${iconos._ok ? `<div class="cr-iconos" role="radiogroup" aria-labelledby="cr-ico-l">${ico}</div>` : '<p class="mp-nota">Los íconos salen del Minecraft que Tellurion baja solo: aparecen cuando termine.</p>'}
+    <label class="lbl" for="cr-mc">Versión de Minecraft</label>
+    <select class="in" id="cr-mc">${vs.length ? vs.map(v => `<option${v === st.mc ? ' selected' : ''}>${esc(v)}</option>`).join('') : '<option>Buscando versiones (hace falta internet)…</option>'}</select>
+    <span class="lbl" id="cr-cg-l">Tipo de mundo</span>
+    <div class="row cr-cgs" role="radiogroup" aria-labelledby="cr-cg-l">${st.cargs ? lds.map(id => `<button type="button" role="radio" class="btn ${st.cg === id ? 'lamp' : ''}" data-cg="${id}" aria-checked="${st.cg === id}" tabindex="${st.cg === id ? 0 : -1}">${LOADER[id]}</button>`).join('') : '<span class="mp-nota">Buscando qué hay para esta versión…</span>'}</div>
+    <p class="mp-nota">${esc(AYUDA[st.cg])}${c ? ` Versión de ${esc(LOADER[st.cg])}: <b>${esc(c.version)}</b>, la recomendada (se elige sola).` : ''}</p>
+    <details class="cr-avanzado"${st.ram || st.java ? ' open' : ''}><summary class="lbl">Opciones avanzadas: memoria y Java</summary>
+      <label class="lbl" for="cr-ram">Memoria para el juego: <b id="cr-ramv">${st.ram ? st.ram + ' GB' : 'automática'}</b></label>
+      <div class="mp-fila"><input type="range" class="cr-slider" id="cr-ram" min="0" max="${st.ramMax}" step="1" value="${st.ram}" aria-valuetext="${st.ram ? st.ram + ' GB' : 'automática'}"><button type="button" class="btn" id="cr-ram0">Automática</button></div>
+      <p class="mp-nota">Automática es lo mejor casi siempre. Subila solo si el juego se traba con muchos mods; nunca uses toda la de la compu.</p>
+      <span class="lbl">Java</span>
+      <div class="mp-fila"><span class="cr-java">${st.java ? esc(st.java) : 'Automático: Tellurion usa el que pide esta versión y lo baja si falta.'}</span>
+        <button type="button" class="btn" id="cr-java">Elegir java.exe…</button>${st.java ? '<button type="button" class="btn" id="cr-java0">Automático</button>' : ''}</div>
+    </details>
+    <p class="mp-nota">¿Ya tenés uno armado? <button type="button" class="lnkb" data-otro="pack">Pack listo de Modrinth</button> <button type="button" class="lnkb" data-otro="importar">Importar un archivo</button> <button type="button" class="lnkb" data-otro="server">Servidor de un amigo</button></p>
+    <div class="foot cr-pie">${st.cg === 'vanilla' ? '<span class="mp-nota">Listo: tocá Crear mundo, al costado.</span>' : '<button type="button" class="btn lamp" id="cr-sig">Siguiente: elegir mods y más</button>'}</div>
+  </div>`;
+}
+
+function paso2() {
+  return `<div class="cr-tabs cr-tipos" role="tablist" aria-label="Qué buscar">${TIPOS.map(([k, t]) => `<button type="button" role="tab" class="cr-tab" data-tipo="${k}" aria-selected="${st.tab === k}" tabindex="${st.tab === k ? 0 : -1}">${t}</button>`).join('')}</div>
+    <div class="cr-atajos"><span class="lbl">Packs listos:</span>${ATAJOS.map(a => `<button type="button" class="btn" data-atajo="${a.k}" title="${esc(a.d)}" aria-label="Pack listo ${a.t}: ${esc(a.d)}">${a.t}</button>`).join('')}
+      <p class="mp-nota">Mods muy usados para empezar (más FPS, luces y sombras, recetas y minimapa). Después sacás lo que no quieras.</p></div>
+    <div class="mp-fila cr-filtros"><input class="cr-buscar" id="cr-q" type="search" placeholder="Buscar ${TIPOS.find(x => x[0] === st.tab)[1].toLowerCase()} en Modrinth" aria-label="Buscar" value="${esc(st.q)}" autocomplete="off">
+      <select id="cr-cat" aria-label="Categoría">${opciones(CATS[st.tab], st.cat)}</select><select id="cr-ord" aria-label="Ordenar">${opciones(ORDEN, st.ord)}</select></div>
+    <p class="mp-nota">${esc(NOTA[st.tab])} Solo aparece lo que anda con <b>${esc(LOADER[st.cg])} ${esc(st.mc)}</b>.</p>
+    <div class="cr-lista" role="list" aria-label="Resultados" tabindex="-1"><div class="cr-alto"></div></div>`;
+}
+
+function lado() {
+  const L = [...st.items.values()], tam = L.reduce((s, i) => s + (versionDe(i)?.files?.find(f => f.primary)?.size || versionDe(i)?.files?.[0]?.size || 0), 0);
+  const grupos = TIPOS.map(([k, t]) => [t, L.filter(i => i.tipo === k)]).filter(g => g[1].length);
+  const peleas = conflictos(), C = st.creando, icono = iconos[st.icono];
+  const fila = i => { const auto = !i.propio, por = [...i.por].map(p => st.items.get(p)?.t).filter(Boolean);
+    return `<li class="cr-item${auto ? ' auto' : ''}">${i.icono ? `<img src="${esc(i.icono)}" alt="" loading="lazy">` : '<i></i>'}<div><b>${esc(i.t)}</b>
+      ${auto ? `<small>Se sumó solo: lo necesita ${esc(por.slice(0, 2).join(' y ') || 'otro')}</small>` : ''}
+      <select class="cr-ver" data-ver="${esc(i.id)}" aria-label="Versión de ${esc(i.t)}">${i.vs.slice(0, 30).map(v => `<option value="${esc(v.id)}"${v.id === i.v ? ' selected' : ''}>${esc(v.version_number)}${v.version_type === 'release' ? '' : v.version_type === 'beta' ? ' (beta)' : ' (alfa)'}</option>`).join('')}</select></div>
+      <button type="button" class="btn cr-quitar" data-quitar="${esc(i.id)}" ${auto ? `disabled title="Lo necesita ${esc(por[0] || 'otro')}: se va solo si quitás ese"` : ''} aria-label="Quitar ${esc(i.t)}">Quitar</button></li>`; };
+  let s = `<div class="cr-tit">${icono ? `<img src="${icono}" alt="">` : ''}<div><b>${esc(C?.nombre || st.nombre || nombreDef())}</b><small>${esc(LOADER[C?.cg || st.cg])} · Minecraft ${esc(C?.mc || st.mc || '…')}</small></div></div>`;
+  if (C) return s + progreso(C);   // mientras se crea (y al terminar) el costado es la barra y lo que sigue
+  s += '<h3 class="cr-h3">Tu modpack</h3>';
+  // los problemas arriba de todo, que se vean sin bajar
+  for (const [a, b] of peleas) s += `<p class="mp-aviso mal" role="alert"><b>${esc(a.t)}</b> y <b>${esc(b.t)}</b> no andan juntos: quitá uno de los dos.</p>`;
+  for (const a of st.avisos) s += `<p class="mp-aviso${a.mal ? ' mal' : ''}">${a.html}</p>`;
+  if (st.cg === 'vanilla') s += '<p class="mp-nota">Sin mods: el juego como viene.</p>';
+  else if (!L.length) s += '<p class="mp-nota">Todavía vacío. En el paso 2 tocá <b>Agregar</b> en lo que quieras, o probá un pack listo. También podés crearlo vacío y sumar mods después.</p>';
+  else s += grupos.map(([t, l]) => `<div class="cr-grupo"><span class="lbl">${t} (${l.length})</span><ul>${l.map(fila).join('')}</ul></div>`).join('');
+  if (st.ocupado) s += '<p class="mp-nota">Revisando versiones y dependencias…</p>';
+  if (L.length) s += `<p class="cr-total">Total: <b>${mb(tam)}</b> · ${L.length} ${L.length === 1 ? 'archivo' : 'archivos'}</p>`;
+  s += `<div class="cr-acciones"><button type="button" class="btn lamp" id="cr-crear" ${!st.vers || peleas.length || st.ocupado ? 'disabled' : ''}>Crear mundo</button>
+    ${peleas.length ? '<p class="mp-nota">Resolvé los conflictos para poder crearlo.</p>' : ''}
+    <div class="mp-fila"><button type="button" class="btn" id="cr-exp" title="Guarda la lista en un archivo para compartirla o abrirla en otro launcher" ${st.cg === 'vanilla' || !L.length ? 'disabled' : ''}>Exportar .mrpack</button><button type="button" class="btn" id="cr-imp" title="Crea un mundo con un modpack que ya tengas en un archivo">Importar .mrpack</button></div></div>`;
+  return s;
+}
+
+function progreso(C) {
+  const p = C.total ? Math.min(1, C.n / C.total) : null;
+  return `<div class="cr-prog"><b>${esc(C.fase)}</b>
+    <div class="cr-barra${p == null ? ' sin' : ''}" role="progressbar" aria-label="${esc(C.fase)}" aria-valuemin="0" aria-valuemax="100" ${p == null ? '' : `aria-valuenow="${Math.round(p * 100)}"`}><i style="width:${p == null ? 100 : p * 100}%;background-size:${p ? 100 / p : 100}% 100%"></i></div>
+    <small>${esc(C.detalle || '')}</small>
+    ${C.error ? `<p class="mp-aviso mal" role="alert">${esc(C.error)}</p><div class="mp-fila">${C.nombreFalta ? '<button type="button" class="btn lamp" id="cr-nombre">Elegir mi nombre</button>' : C.c ? '<button type="button" class="btn lamp" id="cr-ver">Abrir el mundo</button>' : '<button type="button" class="btn lamp" id="cr-otra">Probar de nuevo</button><button type="button" class="btn" id="cr-volver">Volver al modpack</button>'}</div>` : ''}
+    ${C.listo ? `<div class="mp-fila"><button type="button" class="btn lamp" id="cr-jugar">Jugar</button><button type="button" class="btn" data-close>Cerrar</button></div>` : ''}</div>`;
+}
+
+// solo se redibuja el costado (no se pierde lo que estás escribiendo ni dónde está la lista)
+function pintarLado() { const a = z?.querySelector('.cr-lado'); if (!a) return; const f = document.activeElement, id = f?.dataset?.ver || f?.dataset?.quitar || f?.id;
+  a.innerHTML = lado(); conectarLado(); if (id) a.querySelector(`[data-ver="${CSS.escape(id)}"],#${CSS.escape(id)}`)?.focus(); }
+
+/* -------------------------------------------------------------------------------------------------------- conexiones -- */
+// flechas entre botones de un grupo (pestañas, íconos, tipo de mundo): como un grupo de radio/pestañas de verdad
+function flechas(caja, sel, elegir) {
+  caja?.addEventListener('keydown', e => {
+    const l = [...caja.querySelectorAll(sel)], i = l.indexOf(document.activeElement); if (i < 0) return;
+    const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key] ?? (e.key === 'Home' ? -i : e.key === 'End' ? l.length - 1 - i : 0); if (!d) return;
+    e.preventDefault(); e.stopPropagation(); const j = (i + d + l.length) % l.length; l[j].focus(); elegir?.(l[j]);
+  });
+}
+function conectar() {
+  el.querySelectorAll('[data-close]').forEach(b => b.onclick = () => B().closePanel());
+  const p1 = z.querySelector('#cr-p1'), p2 = z.querySelector('#cr-p2');
+  p1.onclick = () => { st.paso = 1; pintar(); p1.focus(); };
+  p2.onclick = () => { if (st.cg === 'vanilla') { const t = 'Sin mods no lleva contenido extra. Para sumar mods, shaders o texturas elegí NeoForge, Fabric o Quilt.'; anunciar(t); return B().toast(t, 5000); } st.paso = 2; pintar(); z.querySelector('#cr-p2').focus(); buscar(true); };
+  flechas(z.querySelector('.cr-pasos'), '[role=tab]', b => b.click());
+  conectarLado();
+  if (st.paso === 1) {
+    const nom = z.querySelector('#cr-nom'); nom.oninput = () => { st.nombre = nom.value; const b = z.querySelector('.cr-tit b'); if (b) b.textContent = nom.value || nombreDef(); };
+    z.querySelectorAll('[data-ico]').forEach(b => b.onclick = () => { st.icono = b.dataset.ico; pintar(); z.querySelector(`[data-ico="${st.icono}"]`)?.focus(); });
+    flechas(z.querySelector('.cr-iconos'), '[data-ico]', b => b.click());
+    z.querySelector('#cr-mc').onchange = ev => { st.mc = ev.target.value; st.cargs = null; limpiarSiCambia(); pintar(); pedirVersiones(); };
+    z.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { if (st.cg === b.dataset.cg) return; st.cg = b.dataset.cg; limpiarSiCambia(); pintar(); z.querySelector(`[data-cg="${st.cg}"]`)?.focus(); });
+    flechas(z.querySelector('.cr-cgs'), '[data-cg]', b => b.click());
+    const r = z.querySelector('#cr-ram'), rv = z.querySelector('#cr-ramv');
+    r.oninput = () => { st.ram = +r.value; const t = st.ram ? st.ram + ' GB' : 'automática'; rv.textContent = t; r.setAttribute('aria-valuetext', t); };
+    z.querySelector('#cr-ram0').onclick = () => { st.ram = 0; r.value = 0; r.oninput(); };
+    z.querySelector('#cr-java').onclick = async () => { const j = await inv('elegir', {titulo: 'Elegí java.exe', filtro: 'Java (java.exe;javaw.exe)|java.exe;javaw.exe', carpeta: false}).catch(() => null); if (j) { st.java = String(j); pintar(); } };
+    const j0 = z.querySelector('#cr-java0'); if (j0) j0.onclick = () => { st.java = ''; pintar(); };
+    z.querySelectorAll('[data-otro]').forEach(b => b.onclick = () => TH().nuevoMundo(b.dataset.otro));
+    const sig = z.querySelector('#cr-sig'); if (sig) sig.onclick = () => p2.click();
+    return;
+  }
+  z.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { if (st.tab === b.dataset.tipo) return; st.tab = b.dataset.tipo; st.cat = ''; pintar(); z.querySelector(`[data-tipo="${st.tab}"]`)?.focus(); buscar(true); });
+  flechas(z.querySelector('.cr-tipos'), '[role=tab]', b => b.click());
+  z.querySelectorAll('[data-atajo]').forEach(b => b.onclick = () => atajo(ATAJOS.find(a => a.k === b.dataset.atajo), b));
+  const q = z.querySelector('#cr-q'); let t = 0;
+  const ir = () => { clearTimeout(t); t = setTimeout(() => buscar(true), 320); };   // debounce: espera a que dejes de escribir
+  q.oninput = () => { st.q = q.value.trim(); if (st.q && st.ord === 'downloads' && !q.dataset.tocado) { /* con texto se ordena por parecido */ st.ord = 'relevance'; z.querySelector('#cr-ord').value = 'relevance'; } ir(); };
+  q.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); enfocarFila(0); } };
+  z.querySelector('#cr-cat').onchange = e => { st.cat = e.target.value; buscar(true); };
+  z.querySelector('#cr-ord').onchange = e => { st.ord = e.target.value; q.dataset.tocado = '1'; buscar(true); };
+  const caja = z.querySelector('.cr-lista');
+  caja.onscroll = () => requestAnimationFrame(filas);
+  caja.addEventListener('keydown', e => {
+    const i = res.foco; if (i < 0) return;
+    const d = {ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5}[e.key] ?? (e.key === 'Home' ? -i : e.key === 'End' ? res.hits.length - 1 - i : 0); if (!d) return;
+    e.preventDefault(); e.stopPropagation(); if (i + d < 0) return q.focus(); enfocarFila(Math.min(res.hits.length - 1, i + d));
+  });
+  caja.addEventListener('focusin', e => { const f = e.target.closest('[data-i]'); if (f) res.foco = +f.dataset.i; });
+  filas();
+}
+function conectarLado() {
+  const a = z.querySelector('.cr-lado');
+  a.querySelectorAll('[data-close]').forEach(b => b.onclick = () => B().closePanel());
+  a.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { const i = st.items.get(b.dataset.quitar); quitar(b.dataset.quitar); anunciar(`Quité ${i?.t || ''}.`); });
+  a.querySelectorAll('[data-ver]').forEach(s => s.onchange = () => cambiarVersion(s.dataset.ver, s.value));
+  const c = a.querySelector('#cr-crear'); if (c) c.onclick = crear;
+  const x = a.querySelector('#cr-exp'); if (x) x.onclick = exportar;
+  const m = a.querySelector('#cr-imp'); if (m) m.onclick = () => P().importar();
+  const o = a.querySelector('#cr-otra'); if (o) o.onclick = crear;
+  const v = a.querySelector('#cr-volver'); if (v) v.onclick = () => { st.creando = null; pintarLado(); };
+  const j = a.querySelector('#cr-jugar'); if (j) j.onclick = jugar;
+  const n = a.querySelector('#cr-nombre'); if (n) n.onclick = () => { st.creando = null; TH().panelCuenta(); };
+  const w = a.querySelector('#cr-ver'); if (w) w.onclick = () => { const c = st.creando?.c; st.creando = null; abrirMundo(c, false); };
+}
+// cambiar de loader o de Minecraft deja afuera lo elegido (sus versiones eran para el otro): se vuelve a buscar con un clic
+function limpiarSiCambia() {
+  const L = [...st.items.values()].filter(i => i.propio); if (!L.length) { st.items.clear(); return; }
+  st.items.clear(); st.avisos = [{html: `Cambiaste la versión o el tipo de mundo: saqué lo que habías elegido (${L.length}) porque era para el otro. Volvé a agregarlo en el paso 2.`}];
+}
+
+/* --------------------------------------------------------------------------------------------- búsqueda (Modrinth) -- */
+function facetas() {
+  const f = [['project_type:' + st.tab], ['versions:' + st.mc]];
+  if (st.tab === 'mod' || st.tab === 'datapack') f.push(tipos().map(l => 'categories:' + l));
+  if (st.tab === 'shader') f.push(['categories:iris']);
+  if (st.cat) f.push(['categories:' + st.cat]);
+  return f;
+}
+async function buscar(nueva) {
+  if (!vivo() || st.paso !== 2) return;
+  if (nueva) { res.hits = []; res.total = 0; res.error = ''; res.foco = -1; const c = z.querySelector('.cr-lista'); if (c) c.scrollTop = 0; }
+  const id = nueva ? ++res.id : res.id; res.cargando = true; filas();
+  const ord = st.ord === 'relevance' && !st.q ? 'downloads' : st.ord;
+  let r;
+  try { r = await MR(`/search?query=${enc(st.q)}&limit=40&offset=${res.hits.length}&index=${ord}&facets=${enc(facetas())}`); }
+  catch (e) { if (id === res.id) { res.cargando = false; res.error = 'Modrinth no contesta. Revisá la conexión y probá de nuevo en un rato.'; filas(); } return; }
+  if (id !== res.id || !vivo()) return;
+  res.cargando = false; res.total = r.total_hits || 0; res.hits.push(...(r.hits || [])); filas();
+}
+function filas() {
+  const caja = z?.querySelector('.cr-lista'); if (!caja) return; const alto = caja.querySelector('.cr-alto'), n = res.hits.length;
+  if (!n) { alto.style.height = ''; alto.innerHTML = `<p class="mp-nota">${res.error ? `<span class="mal">${esc(res.error)}</span>` : res.cargando ? 'Buscando en Modrinth…' : `No encontré nada para ${esc(LOADER[st.cg])} ${esc(st.mc)}. Probá otra palabra o "Todas las categorías".`}</p>`; return; }
+  alto.style.height = (n * ALTO + (res.hits.length < res.total ? ALTO : 0)) + 'px';
+  const a = Math.max(0, Math.floor(caja.scrollTop / ALTO) - 4), b = Math.min(n, Math.ceil((caja.scrollTop + caja.clientHeight) / ALTO) + 4);
+  const enfocado = document.activeElement?.closest?.('[data-i]')?.dataset.i;
+  alto.innerHTML = res.hits.slice(a, b).map((h, k) => fila(h, a + k)).join('') + (n < res.total ? `<p class="mp-nota cr-mas" style="top:${n * ALTO}px">${res.cargando ? 'Trayendo más…' : res.error ? esc(res.error) : ''}</p>` : '');
+  alto.querySelectorAll('[data-add]').forEach(btn => btn.onclick = () => alternar(res.hits[+btn.dataset.add], btn));
+  if (enfocado != null) alto.querySelector(`[data-i="${enfocado}"] button`)?.focus({preventScroll: true});
+  if (b >= n - 8 && n < res.total && !res.cargando && !res.error) buscar(false);   // más resultados al llegar al final
+}
+function fila(h, i) {
+  const ya = st.items.has(h.project_id), auto = ya && !st.items.get(h.project_id).propio;
+  return `<div class="cr-fila${ya ? ' ya' : ''}" role="listitem" data-i="${i}" style="top:${i * ALTO}px">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<i></i>'}
+    <div><b>${esc(h.title)}</b> <span class="cr-autor">de ${esc(h.author)}</span><small>${esc(h.description)}</small>
+      <span class="mp-dl">${miles(h.downloads)} descargas · actualizado ${hace(h.date_modified)}${ya ? ' · <b>en tu modpack</b>' : ''}</span></div>
+    <button type="button" class="btn ${ya ? '' : 'lamp'}" data-add="${i}" ${auto ? 'disabled title="Se sumó solo porque otro lo necesita"' : ''} aria-label="${ya ? 'Quitar' : 'Agregar'} ${esc(h.title)}">${ya ? (auto ? 'Incluido' : 'Quitar') : 'Agregar'}</button></div>`;
+}
+function enfocarFila(i) {
+  const caja = z.querySelector('.cr-lista'); if (!res.hits.length) return; res.foco = i;
+  if (i * ALTO < caja.scrollTop) caja.scrollTop = i * ALTO; else if ((i + 1) * ALTO > caja.scrollTop + caja.clientHeight) caja.scrollTop = (i + 1) * ALTO - caja.clientHeight;
+  filas(); caja.querySelector(`[data-i="${i}"] button`)?.focus({preventScroll: true});
+}
+
+/* ------------------------------------------------------------------------- el modpack: versiones y dependencias -- */
+const versionDe = i => i.vs.find(v => v.id === i.v);
+const loadersDe = tipo => tipo === 'resourcepack' ? ['minecraft'] : tipo === 'shader' ? ['iris'] : tipos();
+async function versiones(id, tipo) {
+  const k = `${id}|${tipo}|${st.cg}|${st.mc}`; if (cacheV.has(k)) return cacheV.get(k);
+  let vs = await MR(`/project/${enc(id)}/version?loaders=${enc(loadersDe(tipo))}&game_versions=${enc([st.mc])}`) || [];
+  if (tipo === 'datapack') vs = vs.filter(v => /\.jar$/i.test((v.files.find(f => f.primary) || v.files[0])?.filename || ''));   // solo los que vienen como mod
+  cacheV.set(k, vs); return vs;
+}
+async function proyecto(id) {
+  if (cacheP.has(id)) return cacheP.get(id);
+  const p = await MR(`/project/${enc(id)}`); if (p) { cacheP.set(p.id, p); cacheP.set(p.slug, p); } return p;
+}
+const ocupado = async f => { st.ocupado++; pintarLado(); try { return await f(); } finally { st.ocupado--; pintarLado(); if (st.paso === 2) filas(); } };
+
+// agrega un proyecto (un hit de la búsqueda o la ficha de /project) y lo que necesita; por = el id de quien lo pide
+async function agregar(p, tipo, por = null) {
+  const id = p.project_id || p.id, ya = st.items.get(id);
+  if (ya) { if (por) ya.por.add(por); else ya.propio = true; return true; }
+  const vs = await versiones(id, tipo);
+  if (!vs.length) { if (!por) st.avisos.push({mal: true, html: `<b>${esc(p.title)}</b> no tiene versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}.`}); return false; }
+  const v = vs.find(x => x.version_type === 'release') || vs[0];
+  const it = {id, slug: p.slug, t: p.title, icono: p.icon_url, tipo, vs, v: v.id, por: new Set(por ? [por] : []), propio: !por};
+  st.items.set(id, it); await dependencias(it); return true;
+}
+async function dependencias(it) {
+  const v = versionDe(it); if (!v) return;
+  for (const d of v.dependencies || []) {
+    if (d.dependency_type !== 'required' || !d.project_id || d.project_id === it.id) continue;
+    try { const p = await proyecto(d.project_id); if (p) await agregar(p, 'mod', it.id); } catch (e) {}
+  }
+  // los shaders necesitan Iris (u Oculus, en loaders viejos)
+  if (it.tipo === 'shader' && ![...st.items.values()].some(i => ['iris', 'oculus'].includes(i.slug))) await primeraQueAnde(['iris', 'oculus'], it.id);
+}
+async function primeraQueAnde(slugs, por = null) {
+  for (const s of slugs) { try { const p = await proyecto(s); if (p && (await versiones(p.id, 'mod')).length) { await agregar(p, 'mod', por); return p; } } catch (e) {} }
+  return null;
+}
+function quitar(id) {
+  const it = st.items.get(id); if (!it) return;
+  if (it.por.size) it.propio = false; else st.items.delete(id);
+  podar(); pintarLado(); if (st.paso === 2) filas();
+}
+// lo que se sumó solo y ya nadie pide, se va
+function podar() {
+  let cambio = true;
+  while (cambio) { cambio = false;
+    for (const [id, i] of st.items) { for (const p of [...i.por]) if (!st.items.has(p) || !pide(st.items.get(p), i)) i.por.delete(p);
+      if (!i.propio && !i.por.size) { st.items.delete(id); cambio = true; } } }
+}
+const pide = (a, b) => (versionDe(a)?.dependencies || []).some(d => d.dependency_type === 'required' && d.project_id === b.id) || (a.tipo === 'shader' && ['iris', 'oculus'].includes(b.slug));
+async function cambiarVersion(id, vid) {
+  const it = st.items.get(id); if (!it) return; it.v = vid;
+  await ocupado(async () => { await dependencias(it); podar(); });
+}
+function conflictos() {
+  const L = [...st.items.values()], out = [];
+  for (const a of L) for (const d of versionDe(a)?.dependencies || []) if (d.dependency_type === 'incompatible' && st.items.has(d.project_id) && !out.some(([x, y]) => x === st.items.get(d.project_id) && y === a)) out.push([a, st.items.get(d.project_id)]);
+  return out;
+}
+async function alternar(h, btn) {
+  if (!h) return;
+  if (st.items.has(h.project_id)) { quitar(h.project_id); anunciar(`Quité ${h.title}.`); return; }
+  btn.disabled = true; btn.textContent = 'Agregando…'; st.avisos = st.avisos.filter(a => !a.mal);
+  const antes = st.items.size;
+  const ok = await ocupado(() => agregar(h, st.tab));
+  const n = st.items.size - antes - 1;
+  anunciar(ok ? `Agregué ${h.title}${n > 0 ? ` y ${n} ${n === 1 ? 'cosa que necesita' : 'cosas que necesita'}` : ''}.` : `${h.title} no tiene versión para ${LOADER[st.cg]} ${st.mc}.`);
+}
+async function atajo(a, btn) {
+  btn.disabled = true; st.avisos = st.avisos.filter(x => !x.mal); const faltan = [];
+  await ocupado(async () => {
+    for (const alt of a.mods) if (!await primeraQueAnde(alt)) faltan.push(alt.join(' / '));
+    if (a.shader) { try { const p = await proyecto(a.shader); if (!p || !await agregar(p, 'shader')) faltan.push(a.shader); } catch (e) { faltan.push(a.shader); } }
+  });
+  if (vivo()) { btn.disabled = false; if (faltan.length) { st.avisos.push({html: `Del pack <b>${esc(a.t)}</b> no hay versión para ${esc(LOADER[st.cg])} ${esc(st.mc)} de: ${esc(faltan.join(', '))}. El resto quedó agregado.`}); pintarLado(); } }
+  anunciar(`Pack ${a.t} agregado${faltan.length ? `, salvo ${faltan.length}` : ''}.`);
+}
+
+/* ---------------------------------------------------------------------------------------------- crear y exportar -- */
+// lo que va a pack_resolver: mods (con sus versiones fijas) y texturas/shaders aparte, a su carpeta
+function pedido() {
+  const L = [...st.items.values()], mods = L.filter(i => i.tipo === 'mod' || i.tipo === 'datapack');
+  return {mods: mods.map(i => i.id), fijas: Object.fromEntries(mods.map(i => [i.id, i.v])),
+    otros: L.filter(i => i.tipo === 'resourcepack' || i.tipo === 'shader').map(i => ({slug: i.slug, proyecto: i.id, nombre: i.t, version: i.v, carpeta: i.tipo === 'shader' ? 'shaderpacks' : 'resourcepacks'}))};
+}
+async function resolver(paso) {
+  const q = pedido(), un = await oir('resolviendo', e => { const p = e.payload || {}; paso?.(p.n, p.total, p.mod); });
+  try { return await inv('pack_resolver', {mods: q.mods, cargador: st.cg, minecraft: st.mc, otros: q.otros, fijas: q.fijas}); } finally { un(); }
+}
+async function exportar() {
+  const b = z.querySelector('#cr-exp'); b.disabled = true; b.textContent = 'Armando…';
+  try { const r = await resolver(); const ruta = await inv('pack_exportar', {nombre: (st.nombre || nombreDef()).trim(), cargador: st.cg, minecraft: st.mc, archivos: r.archivos || [], textos: P().textosPara(r.archivos || [], st.cg, st.mc)});
+    B().toast(`Guardé el modpack en ${ruta}. Se abre en Tellurion, Modrinth App o Prism.`, 7000); }
+  catch (e) { B().toast('No pude exportarlo: ' + (e?.message || e), 7000); }
+  finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Exportar .mrpack'; } }
+}
+async function crear() {
+  const nombre = (st.nombre || nombreDef()).trim().slice(0, 40) || nombreDef(), C = st.creando = {fase: 'Revisando versiones y dependencias', n: 0, total: 0, detalle: '', nombre, cg: st.cg, mc: st.mc};
+  const upd = () => { if (st.creando === C) pintarLado(); };
+  pintarLado(); let c = null, unB = null, unM = null;
+  try {
+    if (st.cg === 'vanilla') { C.fase = 'Armando el mundo'; upd(); c = await P().vanillaQuieto(nombre, st.mc); }
+    else {
+      const r = await resolver((n, total, mod) => { Object.assign(C, {n, total, detalle: mod ? `Mirando ${mod}` : ''}); upd(); });
+      if ((r.peleas || []).length) throw new Error(`${r.peleas[0][0]} y ${r.peleas[0][1]} no andan juntos. Quitá uno y probá de nuevo.`);
+      if ((r.faltan || []).length) st.avisos.push({html: `Quedan afuera (no hay versión para ${esc(LOADER[st.cg])} ${esc(st.mc)}): ${esc(r.faltan.slice(0, 4).map(f => f.nombre || f.mod).join(', '))}.`});
+      const arch = r.archivos || [];
+      Object.assign(C, {fase: 'Bajando y verificando cada archivo', n: 0, total: arch.length, detalle: `${arch.length} archivos, ${mb((r.mb || 0) * 1048576)} en total`}); upd();
+      unB = await oir('bajando', e => { const p = e.payload || {}; Object.assign(C, {n: p.n, total: p.total, detalle: `${p.archivo} (se revisa que llegue entero; si se corta, reintenta solo)`}); upd(); });
+      c = await P().crearConArchivos(nombre, st.cg, st.mc, arch, P().textosPara(arch, st.cg, st.mc));
+    }
+    if (!c) throw new Error('No se pudo armar el mundo (el motivo apareció abajo). Revisá la conexión y probá de nuevo: lo que ya bajó no se vuelve a bajar.');
+  } catch (e) { unB?.(); C.error = String(e?.message || e); C.fase = 'No se pudo crear'; upd(); return; }
+  unB?.();
+  // lo que se elige en el paso 1 y no va en el pack: ícono, memoria, Java; y el borrador para editar los mods después (botón Mods)
+  try { localStorage.setItem('tel-icono-' + c.id, st.icono); } catch (e) {}
+  if (st.ram || st.java) inv('casa_ajustes', {id: c.id, cambios: {...(st.ram ? {ramGB: st.ram} : {}), ...(st.java ? {javaExe: st.java} : {})}}).catch(() => {});
+  if (st.cg !== 'vanilla') try { await P().cargar(); const ver = `${LOADER[st.cg]} ${st.mc}`, D = P().lista()[P().nuevo(c.nombre, ver)], q = pedido();
+    D.mods.push(...[...st.items.values()].filter(i => i.propio && (i.tipo === 'mod' || i.tipo === 'datapack')).map(i => i.slug)); D.fijas = {[ver]: q.fijas};
+    localStorage.setItem('tel-inst-' + D.name, c.id); } catch (e) {}
+  dispatchEvent(new CustomEvent('tel-icono'));
+  // la instalación del loader y de Java (el motor): se sigue por sus eventos
+  Object.assign(C, {fase: `Instalando ${st.cg === 'vanilla' ? 'Minecraft' : LOADER[st.cg]} y Java`, n: 0, total: 0, detalle: 'La primera vez tarda unos minutos.'}); upd();
+  const R = () => B().RUN?.[c.id];
+  const fin = ok => { unM?.(); if (st.creando !== C) return; C.c = c;
+    if (ok) Object.assign(C, {fase: '¡Listo! Tu mundo está armado', n: 1, total: 1, detalle: `${c.nombre} ya está en la mesa.`, listo: c});
+    else { const m = [...(R()?.log || [])].reverse().find(x => x.t === 'falla' || x.t === 'error')?.m || '', sinNombre = /elegí tu nombre/i.test(m);
+      Object.assign(C, {fase: 'No terminó de instalarse', detalle: '', nombreFalta: sinNombre, error: sinNombre ? 'Falta tu nombre en el juego. Elegilo y después tocá Jugar en el mundo: lo que ya bajó queda.'
+        : (m ? m + ' ' : '') + 'Abrí el mundo para ver qué pasó; muchas veces alcanza con tocar Jugar otra vez.'}); }
+    upd(); };
+  unM = await oir('motor', e => { const {casa, dato: d} = e.payload || {}; if (casa !== c.id || !d) return;
+    if (d.t === 'titulo') { C.detalle = d.m; C.n = 0; C.total = 0; upd(); }
+    else if (d.t === 'progreso') { Object.assign(C, d.bytesTotal > 0 ? {n: d.bytes, total: d.bytesTotal} : {n: d.n || 0, total: d.total || 0}); upd(); }
+    else if (d.t === 'salio') fin((R()?.codigo ?? d.codigo) === 0); });
+  if (R() && !R().activo) fin(R().codigo === 0); else if (!R()) fin(true);
+  // lo elegido queda vacío para el próximo mundo (la lista de resultados deja de marcarlo)
+  C.nombre = c.nombre || C.nombre; st.items.clear(); st.avisos = []; st.nombre = ''; upd(); if (st.paso === 2) filas(); st.paso = 1;
+}
+function jugar() { const c = st.creando?.listo; st.creando = null; abrirMundo(c, true); }
+function abrirMundo(c, darPlay) {
+  if (!c) return; const m = TH().mundosVisibles().find(x => x.id === c.id || x.h?.casa?.id === c.id); if (!m) return B().closePanel();
+  TH().elegir(m); if (darPlay) requestAnimationFrame(() => B().panel?.querySelector('#play:not([disabled])')?.click());
+}

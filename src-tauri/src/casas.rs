@@ -277,7 +277,7 @@ pub fn casa_borrar(id: String) -> Result<(), String> {
 #[tauri::command]
 pub fn casa_config(id: String) -> Value {
     let c = leer_json(&ruta_config(&id)).unwrap_or_else(|| json!({}));
-    json!({ "ramGB": c["ramGB"], "graficos": c["graficos"], "modsExcluidos": c["modsExcluidos"], "carpeta": carpeta_casa(&id) })
+    json!({ "ramGB": c["ramGB"], "graficos": c["graficos"], "modsExcluidos": c["modsExcluidos"], "javaExe": c["javaExe"], "carpeta": carpeta_casa(&id) })
 }
 
 #[tauri::command]
@@ -297,6 +297,17 @@ pub fn casa_ajustes(id: String, cambios: Value) -> Result<(), String> {
         }
         if let Some(e) = cambios.get("enlace").and_then(|e| e.as_str()) {
             m.insert("enlace".into(), json!(e.trim()));
+        }
+        // Java elegido a mano: solo un java.exe/javaw.exe que exista; "" vuelve al automático
+        if let Some(j) = cambios.get("javaExe").and_then(|j| j.as_str()) {
+            let j = j.trim();
+            let p = Path::new(j);
+            let ok = p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("java.exe") || n.eq_ignore_ascii_case("javaw.exe") || n == "java");
+            if j.is_empty() || !ok {
+                m.remove("javaExe");
+            } else {
+                m.insert("javaExe".into(), json!(j));
+            }
         }
     })
 }

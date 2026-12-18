@@ -6,8 +6,9 @@ Minecraft es marca de Mojang Studios. Tellurion no está afiliado a Mojang ni a 
 
 
 ## Lo que Tellurion NO trae adentro
-- **Minecraft** (marca, texturas, modelos y sonidos de Mojang/Microsoft): no se incluye nada. La app baja el juego de los servidores oficiales y lee los bloques y texturas del `client.jar` en tu compu, en el momento. También salen de ahí, en el momento, las skins de fábrica (Steve, Alex y las demás) y los sprites de la interfaz (botones, campos de texto, fondo de inventario) y la letra. Tellurion no trae skins ni dibujos propios.
+- **Minecraft** (marca, texturas, modelos y sonidos de Mojang/Microsoft): no se incluye nada. La app baja el juego de los servidores oficiales y lee los bloques y texturas del `client.jar` en tu compu, en el momento. También salen de ahí, en el momento, las skins de fábrica (Steve, Alex y las demás) y los sprites de la interfaz (botones, campos de texto, fondo de inventario, pestañas, slider, barra de experiencia y la lupa del buscador), los íconos de ítems que se eligen para cada mundo y la letra. Tellurion no trae skins ni dibujos propios.
 - **Modrinth**: la lista de mods que viene incorporada tiene solo datos públicos de su API (nombre, autor, descripción corta, descargas). Los íconos y capturas se bajan de Modrinth al momento.
+- **Referencias de uso, sin código**: el creador de mundos (`tellurion/creador.js`) toma como referencia el flujo de crear instancia y agregar contenido de Modrinth App y el diálogo "Agregar mods" de Prism Launcher. Las dos son GPL: no se copió código, textos ni imágenes de ellas.
 
 ## three.js (MIT)
 Copyright 2010-2024 Three.js Authors. Licencia MIT, mismo texto que el archivo `LICENSE` de este repositorio, con este aviso de copyright. Incluye `OrbitControls` y `FXAAShader` de sus ejemplos (misma licencia).

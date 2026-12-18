@@ -443,7 +443,7 @@ let apuntado = null, verEtiquetas = false;
 const etSlot = document.createElement('div'); etSlot.className = 'etiqueta-mc'; etSlot.hidden = true; etSlot.style.pointerEvents = 'none'; escena.append(etSlot); let slotAp = null;
 function marcar(hit) {
   const sl = hit && (slots.find(s => s.hit === hit && (s.mundo || s.nuevo)) || (hit.userData.clave === 'palanca' && grupos > 1 ? {hit, txt: hit.userData.txt} : null)) || null;   // mundo de la estantería: contorno y cartelito con el nombre entero
-  if (sl !== slotAp) { slotAp = sl; if (sl) etSlot.innerHTML = sl.txt ? `<b>${sl.txt}</b>` : sl.mundo ? `<b>${esc(sl.mundo.nombre)}</b><small>${esc(TH().txtEstado(sl.mundo)[1])}</small>` : '<b>+ Nuevo mundo</b>'; }
+  if (sl !== slotAp) { slotAp = sl; if (sl) etSlot.innerHTML = sl.txt ? `<b>${sl.txt}</b>` : sl.mundo ? `<b>${TH().iconoMundo?.(sl.mundo.id) ? `<img class="ico-mundo" src="${TH().iconoMundo(sl.mundo.id)}" alt="">` : ''}${esc(sl.mundo.nombre)}</b><small>${esc(TH().txtEstado(sl.mundo)[1])}</small>` : '<b>+ Nuevo mundo</b>'; }
   contorno.visible = !!hit && hit !== hitMesa && (!slots.some(s => s.hit === hit) || !!sl) && (hit.userData.clave !== 'palanca' || !!sl);
   if (contorno.visible) { const c = new THREE.Box3().setFromObject(hit); c.getCenter(contorno.position); c.getSize(contorno.scale).multiplyScalar(1.04); }
   const antes = apuntado; apuntado = contorno.visible ? hit.userData.clave : null; if (apuntado === 'reloj_pie' && antes !== apuntado) TH().tic?.();   // tic-tac al apuntar el reloj
