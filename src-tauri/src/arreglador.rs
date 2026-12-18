@@ -66,9 +66,7 @@ fn java_mayor(exe: &str) -> Option<u32> {
 }
 
 fn java_pedido(mc: &str) -> u32 {
-    let n: Vec<u32> = mc.split('.').filter_map(|x| x.parse().ok()).collect();
-    let (a, b) = (n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0));
-    if a > 20 || (a == 20 && b >= 5) { 21 } else if a >= 18 { 17 } else if a == 17 { 16 } else { 8 }
+    crate::cargadores::java_para(mc)
 }
 
 /// Memoria que conviene para tantos mods (igual que el estimado de la mesa: unos 100 mods andan con 5 o 6 GB, 300 con 8 a 10).
@@ -305,7 +303,7 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
     if let Some(j) = cfg["javaExe"].as_str().filter(|j| !j.is_empty()) {
         let pide = java_pedido(&mc);
         match java_mayor(j) {
-            Some(m) if m < pide => out.push(problema("java", "mal", format!("El Java elegido es el {m}"), format!("Minecraft {mc} pide Java {pide} o más nuevo. Vuelvo al automático: Tellurion baja el que corresponde."),
+            Some(m) if m < pide || (pide <= 8 && m != 8) => out.push(problema("java", "mal", format!("El Java elegido es el {m}"), format!("Minecraft {mc} pide Java {pide}{}. Vuelvo al automático: Tellurion baja el que corresponde.", if pide <= 8 { " justo (con uno más nuevo no abre)" } else { " o más nuevo" }),
                 vec![json!({"accion": "java", "texto": "Usar el Java automático"})])),
             None if !Path::new(j).exists() => out.push(problema("java", "mal", "El Java elegido ya no está".into(), "Ese java.exe se borró o se movió. Vuelvo al automático.".into(), vec![json!({"accion": "java", "texto": "Usar el Java automático"})])),
             _ => {}

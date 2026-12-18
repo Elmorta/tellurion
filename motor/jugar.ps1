@@ -1258,9 +1258,18 @@ function Buscar-Java {
     foreach ($ruta in ($candidatos | Select-Object -Unique)) {
         if (-not (Test-Path -LiteralPath $ruta)) { continue }
         $version = Obtener-VersionJava -RutaJava $ruta
-        if ($version -and $version -ge $Minimo) { return $ruta }
+        if ($version -and (Java-Sirve -Version $version -Minimo $Minimo)) { return $ruta }
     }
     $null
+}
+
+function Java-Sirve {
+    <#  Las versiones que piden Java 8 (1.16.5 y anteriores) no abren con
+        Java 9 o más nuevo (LWJGL 2 y el cargador de clases viejo): para esas,
+        solo un 8. Para el resto, el pedido o uno más nuevo. #>
+    param([int]$Version, [int]$Minimo)
+    if ($Minimo -le 8) { return $Version -eq 8 }
+    $Version -ge $Minimo
 }
 
 function Conseguir-Java {
@@ -1275,10 +1284,10 @@ function Conseguir-Java {
     $yaHabia = Get-ChildItem -Path $carpetaJre -Filter 'java.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($yaHabia) {
         $version = Obtener-VersionJava -RutaJava $yaHabia.FullName
-        if ($version -and $version -ge $Minimo) { return $yaHabia.FullName }
+        if ($version -and (Java-Sirve -Version $version -Minimo $Minimo)) { return $yaHabia.FullName }
     }
 
-    Info "No encontré un Java $Minimo o más nuevo en esta PC. Bajando uno propio (no toca el Java del sistema)..."
+    Info "No encontré un Java $(if ($Minimo -le 8) { '8' } else { "$Minimo o más nuevo" }) en esta PC. Bajando uno propio (no toca el Java del sistema)..."
     $url = "https://api.adoptium.net/v3/assets/feature_releases/$Minimo/ga?architecture=x64&heap_size=normal&image_type=jre&jvm_impl=hotspot&os=windows&page=0&page_size=1&project=jdk&sort_method=DEFAULT&sort_order=DESC&vendor=eclipse"
     $datos = $null
     try {
@@ -1608,6 +1617,9 @@ function Resolver-Libreria {
         $art = $Libreria.downloads.artifact
         return @{ RutaLocal = $art.path; Url = $art.url; Sha1 = $art.sha1 }
     }
+    # Minecraft 1.18 y anteriores: librerías que son solo natives (lwjgl-platform,
+    # jinput-platform): no van al classpath, se descomprimen (Resolver-NativoWindows)
+    if ($Libreria.PSObject.Properties['natives']) { return $null }
     if ($Libreria.PSObject.Properties['name']) {
         $rutaRel = Resolver-RutaLibreriaMaven -NombreMaven $Libreria.name
         $urlBase = if ($Libreria.PSObject.Properties['url'] -and $Libreria.url) { $Libreria.url.TrimEnd('/') } else { $null }
@@ -1615,6 +1627,53 @@ function Resolver-Libreria {
         return @{ RutaLocal = $rutaRel; Url = $url; Sha1 = $null }
     }
     $null
+}
+
+function Resolver-NativoWindows {
+    <#  El jar de natives para Windows de una librería vieja ("natives" +
+        "classifiers"), o $null si no tiene. #>
+    param($Libreria)
+    if (-not $Libreria.PSObject.Properties['natives'] -or -not $Libreria.natives.PSObject.Properties['windows']) { return $null }
+    if ($Libreria.PSObject.Properties['rules'] -and -not (Test-ReglaSistemaWindows $Libreria.rules)) { return $null }
+    $clasif = ([string]$Libreria.natives.windows).Replace('${arch}', '64')
+    if (-not $Libreria.PSObject.Properties['downloads'] -or -not $Libreria.downloads.PSObject.Properties['classifiers']) { return $null }
+    $c = $Libreria.downloads.classifiers.PSObject.Properties[$clasif]
+    if (-not $c) { return $null }
+    $excluir = @()
+    if ($Libreria.PSObject.Properties['extract'] -and $Libreria.extract.PSObject.Properties['exclude']) { $excluir = @($Libreria.extract.exclude) }
+    @{ RutaLocal = $c.Value.path; Url = $c.Value.url; Sha1 = $c.Value.sha1; Excluir = $excluir }
+}
+
+function Extraer-Natives {
+    <#  Descomprime los natives (.dll) de las librerías viejas en la carpeta
+        natives de la versión, sin salirse de ella. #>
+    param([Parameter(Mandatory = $true)][string]$Jar, [Parameter(Mandatory = $true)][string]$Destino, [string[]]$Excluir = @())
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $base = [System.IO.Path]::GetFullPath($Destino).TrimEnd('\') + '\'
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Jar)
+    try {
+        foreach ($e in $zip.Entries) {
+            if (-not $e.Name) { continue }
+            if (@($Excluir | Where-Object { $e.FullName.StartsWith($_) }).Count) { continue }
+            $salida = [System.IO.Path]::GetFullPath((Join-Path $Destino $e.FullName))
+            if (-not $salida.StartsWith($base, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+            if (Test-Path -LiteralPath $salida) { continue }
+            New-Item -ItemType Directory -Path (Split-Path $salida) -Force | Out-Null
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $salida, $false)
+        }
+    } finally { $zip.Dispose() }
+}
+
+function Usa-Log4jViejo {
+    <#  Minecraft 1.17 y anteriores traen log4j < 2.17 (Log4Shell): Mojang lo
+        tapa con su archivo de logging, que también usa el launcher oficial. #>
+    param($JsonPadre)
+    foreach ($l in @($JsonPadre.libraries)) {
+        if ($l.PSObject.Properties['name'] -and ([string]$l.name) -match '^org\.apache\.logging\.log4j:log4j-core:(\d+)\.(\d+)') {
+            return ([int]$Matches[1] -eq 2 -and [int]$Matches[2] -lt 17)
+        }
+    }
+    $false
 }
 
 # con StrictMode, leerla sin haberla creado antes tira error
@@ -1796,6 +1855,7 @@ function Bajar-JuegoBase {
     foreach ($lib in $libreriasPadre) {
         $numero++
         $resuelta = Resolver-Libreria $lib
+        if (-not $resuelta -or -not $resuelta.Url) { $resuelta = Resolver-NativoWindows $lib }
         if (-not $resuelta -or -not $resuelta.Url) { continue }
         $destino = Join-Path $carpetaLibs $resuelta.RutaLocal
         if (-not (Test-Path -LiteralPath $destino) -or ($resuelta.Sha1 -and (Get-HashDeArchivo -Ruta $destino) -ne $resuelta.Sha1)) {
@@ -2075,6 +2135,15 @@ function Armar-ComandoJuego {
         $classpath.Add($rutaAbsoluta)
     }
     $mainClass = if ($hijo.PSObject.Properties['mainClass'] -and $hijo.mainClass) { $hijo.mainClass } else { $JsonPadre.mainClass }
+    $carpetaNatives = Join-Path $CarpetaJuego "versions\$versionId\natives"
+    New-Item -ItemType Directory -Path $carpetaNatives -Force | Out-Null
+    foreach ($lib in ($libreriasHijo + $libreriasPadre)) {
+        $nat = Resolver-NativoWindows $lib
+        if (-not $nat) { continue }
+        $jarNat = Join-Path $carpetaLibs ($nat.RutaLocal -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $jarNat)) { Get-ArchivoHttp -Url $nat.Url -Destino $jarNat -Hash $nat.Sha1 }
+        Extraer-Natives -Jar $jarNat -Destino $carpetaNatives -Excluir $nat.Excluir
+    }
 
     # Con NeoForge/Forge modernos (bootstraplauncher) el jar vanilla NO va en
     # el classpath: FML arma su PROPIO modulo "minecraft" con ese mismo jar
@@ -2108,13 +2177,23 @@ function Armar-ComandoJuego {
     if ($JsonPadre.PSObject.Properties['arguments']) { $jvmArgs += Resolver-ListaArgumentos $JsonPadre.arguments.jvm }
     if ($hijo.PSObject.Properties['arguments']) { $gameArgs += Resolver-ListaArgumentos $hijo.arguments.game }
     if ($JsonPadre.PSObject.Properties['arguments']) { $gameArgs += Resolver-ListaArgumentos $JsonPadre.arguments.game }
+    # Minecraft 1.12.2 y anteriores: los argumentos vienen en un solo texto, y
+    # la JVM no trae nada (el launcher pone la carpeta de natives)
+    if (-not $JsonPadre.PSObject.Properties['arguments'] -and $JsonPadre.PSObject.Properties['minecraftArguments']) {
+        $gameArgs += @(([string]$JsonPadre.minecraftArguments) -split ' ' | Where-Object { $_ })
+        $jvmArgs += '-Djava.library.path=${natives_directory}'
+    }
+    if ((Usa-Log4jViejo $JsonPadre) -and $JsonPadre.PSObject.Properties['logging'] -and $JsonPadre.logging.PSObject.Properties['client']) {
+        $lc = $JsonPadre.logging.client
+        $rutaLc = Join-Path (Get-CarpetaAssets) "log_configs\$($lc.file.id)"
+        if (-not (Test-Path -LiteralPath $rutaLc)) { Get-ArchivoHttp -Url $lc.file.url -Destino $rutaLc -Hash $lc.file.sha1 }
+        $jvmArgs += ([string]$lc.argument).Replace('${path}', $rutaLc)
+    }
 
     # Para Minecraft 1.19+ (como el 1.21.1 de este servidor) LWJGL trae los
     # natives empaquetados en jars propios por sistema operativo y los carga
     # solo desde el classpath: no hace falta extraerlos a mano a esta carpeta.
     # Se deja creada igual porque el version.json la pide como variable.
-    $carpetaNatives = Join-Path $CarpetaJuego "versions\$versionId\natives"
-    New-Item -ItemType Directory -Path $carpetaNatives -Force | Out-Null
 
     # Treehouse con cuenta de Microsoft: el nombre, el id y el permiso de la sesion vienen de afuera.
     $conCuenta = [bool]($env:TREEHOUSE_MC_TOKEN -and $env:TREEHOUSE_MC_UUID -and $env:TREEHOUSE_MC_NOMBRE)
@@ -2137,6 +2216,9 @@ function Armar-ComandoJuego {
         classpath_separator            = [string][System.IO.Path]::PathSeparator
         clientid                        = ''
         auth_xuid                        = '0'
+        user_properties                  = '{}'
+        auth_session                     = $(if ($conCuenta) { $env:TREEHOUSE_MC_TOKEN } else { '0' })
+        game_assets                      = (Get-CarpetaAssets)
     }
 
     $jvmArgs = @(Reemplazar-Variables -Argumentos $jvmArgs -Variables $variables)

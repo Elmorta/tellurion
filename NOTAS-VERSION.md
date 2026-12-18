@@ -14,7 +14,7 @@
 - Los conflictos entre mods son avisos: el botón dice "Crear igual" en vez de quedar bloqueado.
 - Las dependencias se pueden sacar, con un aviso de quién las necesitaba.
 - Cualquier versión de un mod, también betas, alfas y las que no dicen que anden con tu Minecraft ("no probada"). En la búsqueda, "Mostrar también lo que no dice que ande".
-- Versiones de Minecraft: también snapshots y las viejas, con un filtro.
+- Versiones de Minecraft: también snapshots y las viejas, con un filtro. Probadas hasta el menú: la última snapshot (con Java 25), 1.12.2 y 1.8.9 (con Java 8). Cada una baja sola el Java que pide; las que piden Java 8 ya no se abren con uno más nuevo.
 - **Avanzado**, en el panel de cada mundo: argumentos de Java y del juego, tamaño de la ventana, Java propio, la carpeta del juego donde quieras, y los archivos de config editables desde la app (o abrir la carpeta).
 
 ## Tellurion 0.5.0 — pegar una lista de mods (pre-release)

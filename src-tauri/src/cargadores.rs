@@ -7,6 +7,10 @@ use std::path::Path;
 pub fn java_para(mc: &str) -> u32 {
     let n: Vec<u32> = mc.split(['.', '-']).filter_map(|x| x.parse().ok()).collect();
     let (menor, parche) = (n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0));
+    // numeración nueva (26.1, 26.4…) y snapshots "26w14a": piden Java 25
+    if n.first().is_some_and(|&m| m >= 26) || mc.split('w').next().and_then(|a| a.parse::<u32>().ok()).is_some_and(|a| a >= 26) {
+        return 25;
+    }
     if menor > 20 || (menor == 20 && parche >= 5) {
         21
     } else if menor >= 18 {
