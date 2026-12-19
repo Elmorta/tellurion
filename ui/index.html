@@ -4439,7 +4439,7 @@ const TH=window.__TAURI__.core,THEV=window.__TAURI__.event;
 const REAL={jugador:'',ram:8,consulta:null,obra:null,tallerAvisado:false};
 const RUN={};
 const CARG={neoforge:'NeoForge',forge:'Forge',fabric:'Fabric',quilt:'Quilt',vanilla:'Vanilla'};
-const verTxt=c=>{if(!c.minecraft)return c.instalada?'':'sin terminar';const g=CARG[String(c.cargador).toLowerCase()]||c.cargador||'';return (g?g+' ':'')+c.minecraft+(c.instalada?'':' · sin terminar')};
+const verTxt=c=>{if(!c.minecraft)return c.instalada?'':'se instala al jugar';const g=CARG[String(c.cargador).toLowerCase()]||c.cargador||'';return (g?g+' ':'')+c.minecraft+(c.instalada?'':' · se instala al jugar')};
 const nombreDe=c=>String(c.nombre||'Casa nueva').replace(/_/g,' ');
 const infoDe=c=>{const i={kind:c.tipo==='mundo'?'solo':c.tipo==='pack'?'pack':'server',name:nombreDe(c),online:false,ver:verTxt(c),faces:[],day:1,last:'todavía sin jugar'};
   if(c.tipo==='pack')i.linea=`${verTxt(c)}${c.mods?` · ${c.mods} mods`:''}`;return i};
@@ -5011,7 +5011,7 @@ openHouse=function(h){if(!h.casa)return;const c=h.casa,el=openPanel('','','house
     on('#chk',go('chk',()=>{X.chk=null;cargar('chk','casa_chequeo');cargar('esp','casas_huerfanas')}));on('#rechk',()=>{X.chk=null;render();cargar('chk','casa_chequeo');cargar('esp','casas_huerfanas')});
     on('#cpchk',async()=>{const v=await TH.invoke('ajustes').then(a=>a.version).catch(()=>'?');const ic={ok:'✅',aviso:'⚠️',mal:'❌'};
       const filas=[...el.querySelectorAll('.chk')].map(d=>`${ic[[...d.classList].find(k=>ic[k])]||'•'} ${d.querySelector('b').textContent}: ${d.querySelector('p').textContent}`);
-      copiar(`Revisión de ${h.name} (Treehouse ${v}, ${new Date().toLocaleString('es-AR',{hour12:false})}):`+String.fromCharCode(10)+filas.join(String.fromCharCode(10)),'Copiado: pegalo en WhatsApp o donde quieras.')});
+      copiar(`Revisión de ${h.name} (${document.title||'Tellurion'} ${v}, ${new Date().toLocaleString('es-AR',{hour12:false})}):`+String.fromCharCode(10)+filas.join(String.fromCharCode(10)),'Copiado: pegalo en WhatsApp o donde quieras.')});
     el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const a=b.dataset.fx;
       if(a==='jugar'){tab='main';render();correr(h,'jugar')}
       else if(a==='crash')TH.invoke('abrir_carpeta',{ruta:X.chk.crashes||c.carpetaJuego});
