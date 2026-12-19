@@ -7,7 +7,7 @@ const TH=window.__TAURI__.core,THEV=window.__TAURI__.event;
 const REAL={jugador:'',ram:8,consulta:null,obra:null,tallerAvisado:false};
 const RUN={};
 const CARG={neoforge:'NeoForge',forge:'Forge',fabric:'Fabric',quilt:'Quilt',vanilla:'Vanilla'};
-const verTxt=c=>{if(!c.minecraft)return c.instalada?'':'sin terminar';const g=CARG[String(c.cargador).toLowerCase()]||c.cargador||'';return (g?g+' ':'')+c.minecraft+(c.instalada?'':' · sin terminar')};
+const verTxt=c=>{if(!c.minecraft)return c.instalada?'':'se instala al jugar';const g=CARG[String(c.cargador).toLowerCase()]||c.cargador||'';return (g?g+' ':'')+c.minecraft+(c.instalada?'':' · se instala al jugar')};
 const nombreDe=c=>String(c.nombre||'Casa nueva').replace(/_/g,' ');
 const infoDe=c=>{const i={kind:c.tipo==='mundo'?'solo':c.tipo==='pack'?'pack':'server',name:nombreDe(c),online:false,ver:verTxt(c),faces:[],day:1,last:'todavía sin jugar'};
   if(c.tipo==='pack')i.linea=`${verTxt(c)}${c.mods?` · ${c.mods} mods`:''}`;return i};
