@@ -151,8 +151,10 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
 
     // 2) cada jar en Modrinth por su sha1 (un solo pedido)
     let hashes: Vec<(PathBuf, String)> = sanos.iter().filter_map(|p| red::sha1_archivo(p).map(|h| (p.clone(), h))).collect();
+    // sin Modrinth no se puede revisar versiones ni faltantes: se avisa en vez de decir que está todo bien
+    let mut sin_modrinth = false;
     let vers = if hashes.is_empty() { json!({}) } else {
-        red::modrinth("/version_files", Some(&json!({"hashes": hashes.iter().map(|x| &x.1).collect::<Vec<_>>(), "algorithm": "sha1"}))).unwrap_or(json!({}))
+        red::modrinth("/version_files", Some(&json!({"hashes": hashes.iter().map(|x| &x.1).collect::<Vec<_>>(), "algorithm": "sha1"}))).unwrap_or_else(|_| { sin_modrinth = true; json!({}) })
     };
     let mut por_jar: Vec<(String, Value)> = vec![];   // (archivo, versión de Modrinth)
     for (p, h) in &hashes { if let Some(v) = vers.get(h) { por_jar.push((nombre_de(p), v.clone())) } }
@@ -296,6 +298,9 @@ pub fn casa_diagnostico(id: String, desde: Option<f64>) -> Result<Value, String>
         let det = if nombres.is_empty() { format!("{que} ({cuando_txt}). El informe no nombra a ningún mod en particular: si se repite, revisá los avisos de arriba o volvé a como estaba antes.") }
             else { format!("{que} ({cuando_txt}). El informe señala a {}. {}", nombres.join(" y "), if arr.iter().any(|a| a["accion"] == "cambiar") { "Podés actualizarlo o desactivarlo." } else { "No hay una versión que lo arregle: desactivarlo lo saca del juego sin borrarlo." }) };
         out.push(problema("crash", if nombres.is_empty() { "aviso" } else { "mal" }, "La última vez se cayó".into(), det, arr));
+    }
+    if sin_modrinth {
+        out.push(problema("red", "aviso", "No pude consultar Modrinth".into(), "Sin conexión con Modrinth no puedo revisar si cada mod es de la versión justa ni si le falta alguno. Revisá la conexión y volvé a revisar.".into(), vec![]));
     }
 
     // 9) Java elegido a mano que no sirve para esta versión
