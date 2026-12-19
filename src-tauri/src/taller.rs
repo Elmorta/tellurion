@@ -441,7 +441,8 @@ pub fn pack_casa(app: AppHandle, nombre: String, cargador: String, minecraft: St
     // "conservar": jars que no son de Modrinth (de un pack importado) y no se tocan al actualizar
     let quedan: HashSet<String> = archivos.iter().filter_map(|a| a["archivo"].as_str().map(String::from)).chain(conservar.unwrap_or_default()).collect();
     if mods.exists() {
-        let _ = extra::foto_mods(&id, "Antes de rehacerla desde la mesa", true);
+        // sin la foto no se borra nada: es la única forma de volver atrás
+        extra::foto_mods(&id, "Antes de rehacerla desde la mesa", true).map_err(|e| format!("No pude guardar cómo estaban los mods, así que no toqué nada: {e}"))?;
         for e in std::fs::read_dir(&mods).into_iter().flatten().filter_map(Result::ok) {
             let n = e.file_name().to_string_lossy().to_string();
             if n.ends_with(".jar") && !quedan.contains(&n) {
