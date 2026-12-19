@@ -245,7 +245,7 @@ openHouse=function(h){if(!h.casa)return;const c=h.casa,el=openPanel('','','house
     on('#chk',go('chk',()=>{X.chk=null;cargar('chk','casa_chequeo');cargar('esp','casas_huerfanas')}));on('#rechk',()=>{X.chk=null;render();cargar('chk','casa_chequeo');cargar('esp','casas_huerfanas')});
     on('#cpchk',async()=>{const v=await TH.invoke('ajustes').then(a=>a.version).catch(()=>'?');const ic={ok:'✅',aviso:'⚠️',mal:'❌'};
       const filas=[...el.querySelectorAll('.chk')].map(d=>`${ic[[...d.classList].find(k=>ic[k])]||'•'} ${d.querySelector('b').textContent}: ${d.querySelector('p').textContent}`);
-      copiar(`Revisión de ${h.name} (Treehouse ${v}, ${new Date().toLocaleString('es-AR',{hour12:false})}):`+String.fromCharCode(10)+filas.join(String.fromCharCode(10)),'Copiado: pegalo en WhatsApp o donde quieras.')});
+      copiar(`Revisión de ${h.name} (${document.title||'Tellurion'} ${v}, ${new Date().toLocaleString('es-AR',{hour12:false})}):`+String.fromCharCode(10)+filas.join(String.fromCharCode(10)),'Copiado: pegalo en WhatsApp o donde quieras.')});
     el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const a=b.dataset.fx;
       if(a==='jugar'){tab='main';render();correr(h,'jugar')}
       else if(a==='crash')TH.invoke('abrir_carpeta',{ruta:X.chk.crashes||c.carpetaJuego});
