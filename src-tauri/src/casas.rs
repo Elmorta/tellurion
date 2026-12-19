@@ -89,7 +89,24 @@ fn ruta_casas() -> PathBuf {
 }
 
 fn leer_casas() -> Vec<Casa> {
-    leer_json(&ruta_casas()).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
+    let r = ruta_casas();
+    let v = leer_json(&r);
+    // una entrada que no se entiende no se lleva a las demás; y como el próximo guardado
+    // pisaría el archivo, antes queda una copia del original (una vez por arranque)
+    let (casas, roto) = match v {
+        Some(Value::Array(l)) => {
+            let n = l.len();
+            let c: Vec<Casa> = l.into_iter().filter_map(|x| serde_json::from_value(x).ok()).collect();
+            let roto = c.len() < n;
+            (c, roto)
+        }
+        _ => (vec![], r.exists()),
+    };
+    static COPIADO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if roto && !COPIADO.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        let _ = std::fs::copy(&r, r.with_extension(format!("roto-{}.json", ahora())));
+    }
+    casas
 }
 
 fn guardar_casas(c: &[Casa]) -> Result<(), String> {
